@@ -16,7 +16,7 @@
 <label{% if not c.show_people %} class="span-2"{% endif %}>{{ c.when_label }}<select name="travel_month"><option selected>{% trans "Still deciding" %}</option>{% for m in lead_months %}<option value="{{ m.value }}">{{ m.label }}</option>{% endfor %}</select></label>
 {% if c.show_people %}<label>{{ c.people_label }}<input name="travellers" type="number" min="1" max="50" value="2" inputmode="numeric"></label>{% endif %}
 </div>
-<p class="form-hint">{% trans "Email and WhatsApp: please share both if you can (one is enough). Include your country code for WhatsApp." %}</p>
+<p class="form-hint">{% trans "Email and WhatsApp: please share both if you can (one is enough). For WhatsApp, pick your country and type your number." %}</p>
 <button type="button" class="refine" id="leadRefine" aria-expanded="false">{% trans "Add more details" %} <span>({% trans "optional" %})</span>{% icon 'chevron-down' 14 %}</button>
 <div class="refinement" id="leadMore" hidden>
 {% for q in c.more_q %}<label>{{ q.label }}{% if q.type == 'text' %}<input type="text" name="q_{{ q.key }}" maxlength="120" placeholder="{{ q.placeholder }}">{% else %}<select name="q_{{ q.key }}"><option value="">{% trans "Choose an option" %}</option>{% for o in q.options %}<option>{{ o }}</option>{% endfor %}</select>{% endif %}</label>{% endfor %}
