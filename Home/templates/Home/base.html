@@ -23,6 +23,7 @@
 <meta name="twitter:title" content="{% block twitter_title %}{{ page_title|seo_title }}{% endblock %}">
 <meta name="twitter:description" content="{% block twitter_description %}{{ page_description|seo_description:200 }}{% endblock %}">
 <meta name="twitter:image" content="{% block twitter_image %}{{ page_og_image }}{% endblock %}">
+{% if bing_verification %}<meta name="msvalidate.01" content="{{ bing_verification }}">{% endif %}
 <meta name="google-site-verification" content="FYE36tMPMQWqtERNU2ogcGLfww4TGJiKOOZJBW5j2Fk">
 <meta name="author" content="Day Safaris Adventures">
 <meta name="theme-color" content="#420d24">

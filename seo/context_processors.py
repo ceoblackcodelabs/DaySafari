@@ -14,6 +14,7 @@ def seo(request):
         'site_url': site_url(),
         'site_name': getattr(settings, 'SEO_SITE_NAME', 'Day Safaris Adventures'),
         'seo_default_image': f"{site_url()}{getattr(settings, 'SEO_DEFAULT_OG_IMAGE', '/static/images/og-default.jpg')}",
+        'bing_verification': getattr(settings, 'BING_SITE_VERIFICATION', ''),
         'og_locale': OG_LOCALES.get(lang, 'en_US'),
         'og_locale_alternates': [v for k, v in OG_LOCALES.items() if k != lang],
     }

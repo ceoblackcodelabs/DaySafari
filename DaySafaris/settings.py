@@ -426,3 +426,6 @@ SOCIAL_PROFILES = [u.strip() for u in config('SOCIAL_PROFILES', default=(
     'https://www.tiktok.com/@daysafarisadventures,https://x.com/dayssafaris,https://g.page/r/CZJs5SyNuHl5EBM/review')).split(',') if u.strip()]
 # IndexNow (Bing, Yandex...): any 8-128 character letters/digits/dashes. Leave empty to switch the pings off.
 INDEXNOW_KEY = config('INDEXNOW_KEY', default='')
+
+# Search-engine site verification (public tokens shown in Bing Webmaster Tools / Search Console; override in .env if they change)
+BING_SITE_VERIFICATION = config('BING_SITE_VERIFICATION', default='FB67A03642BB6A7E28C25C3C010798EF')

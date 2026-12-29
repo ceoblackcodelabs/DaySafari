@@ -121,3 +121,9 @@ class IndexNowTests(TestCase):
             with mock.patch('seo.signals.urllib.request.urlopen') as op:
                 signals.ping(['https://x'])
                 op.assert_not_called()
+
+
+class SiteVerificationTests(TestCase):
+    def test_bing_verification_meta_tag_is_on_the_home_page(self):
+        h = self.client.get('/en/', secure=True).content.decode()
+        self.assertIn('<meta name="msvalidate.01" content="FB67A03642BB6A7E28C25C3C010798EF">', h)
