@@ -666,3 +666,23 @@ class GuideDayStat(models.Model):
     class Meta:
         unique_together = ['guide', 'date']
         ordering = ['-date']
+
+
+class SiteAnimation(models.Model):
+    """Switches for the animated animals on the site (one row). Add a field per new animal."""
+    giraffe = models.BooleanField('Walking giraffe', default=False,
+                                  help_text='On: a giraffe walks across the home page hero (behind the booking form, in front of the words) '
+                                            'and a full-width section with a walking giraffe appears under the Uganda gorilla section. Off: both disappear.')
+
+    class Meta:
+        verbose_name = 'Animation'
+        verbose_name_plural = 'Animations'
+
+    def __str__(self):
+        return 'Animations (giraffe %s)' % ('on' if self.giraffe else 'off')
+
+    def save(self, *args, **kwargs):
+        self.pk = 1                                  # always a single row
+        super().save(*args, **kwargs)
+        from django.core.cache import cache
+        cache.delete('site_animations')

@@ -5,7 +5,7 @@ from django.contrib import messages
 from .models import (
     Services, GalleryCategory, Gallery, Testimonials,
     Blogs, BlogCategory, Offer, TrustBadge, Brochure, ItineraryTreking,
-    Trekking, Ad, AboutImage, HeroSlide, Guide, GuideLead, GuideEvent
+    Trekking, Ad, AboutImage, HeroSlide, Guide, GuideLead, GuideEvent, SiteAnimation
 )
 
 
@@ -443,3 +443,21 @@ class GuideEventAdmin(admin.ModelAdmin):
     def lead_count(self, obj):
         return GuideLead.objects.filter(event=obj.name).count()
     lead_count.short_description = 'Leads'
+
+
+@admin.register(SiteAnimation)
+class SiteAnimationAdmin(admin.ModelAdmin):
+    """Animations: tick an animal to switch it on, untick to remove it from the site."""
+    list_display = ['__str__', 'giraffe']
+    list_editable = ['giraffe']
+    fields = ['giraffe']
+
+    def has_add_permission(self, request):
+        return not SiteAnimation.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def changelist_view(self, request, extra_context=None):
+        SiteAnimation.objects.get_or_create(pk=1)          # the single row always exists
+        return super().changelist_view(request, extra_context)

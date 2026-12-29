@@ -111,6 +111,7 @@ TEMPLATES = [
                 'Home.context_processors.mega_menu',
                 'Home.context_processors.lead_popup',
                 'Home.context_processors.christmas',
+                'Home.context_processors.animations',
                 'safaris.context_processors.nav',
                 'seo.context_processors.seo',
             ],

@@ -47,13 +47,14 @@ def footer_gallery(request):
         from .models import Gallery
         from .templatetags.image_tags import thumb
         data = []
-        for item in Gallery.objects.order_by('-id')[:6]:
+        for item in Gallery.objects.order_by('-id')[:24]:
             try:
                 data.append({'name': item.name, 'url': item.image.url, 'thumb': thumb(item.image, 200)})
             except Exception:
                 continue
         cache.set('footer_gallery_v1', data, 600)
-    return {'footer_gallery': data}
+    import random
+    return {'footer_gallery': random.sample(data, min(6, len(data)))}      # a different set of photos on every page view
 
 
 def _site_stats():
@@ -157,3 +158,18 @@ def christmas(request):
             on = False
         cache.set('christmas_mode', on, 60)
     return {'christmas_mode': on}
+
+
+def animations(request):
+    """Animal animation switches (admin > Animations), cached for a minute."""
+    from django.core.cache import cache
+    flags = cache.get('site_animations')
+    if flags is None:
+        try:
+            from .models import SiteAnimation
+            row = SiteAnimation.objects.filter(pk=1).first()
+            flags = {'giraffe': bool(row and row.giraffe)}
+        except Exception:
+            flags = {'giraffe': False}
+        cache.set('site_animations', flags, 60)
+    return {'anim_giraffe': flags['giraffe']}

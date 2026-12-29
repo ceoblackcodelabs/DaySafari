@@ -234,3 +234,10 @@ body:not(.editing) .edbar{display:none}
 .mobile-lang.gt-lang{width:100%;max-width:none;height:42px;margin:6px 0 14px;background:#fff;color:var(--ink);border:1px solid var(--line);font-size:14px}
 body{top:0!important}.goog-te-banner-frame,.skiptranslate>iframe,#goog-gt-tt,.goog-te-balloon-frame,.goog-tooltip{display:none!important}.goog-text-highlight{background:none!important;box-shadow:none!important}
 .other-input{margin-top:8px}
+/* ===== walking giraffe: behind the booking form, in front of the hero words ===== */
+.home-hero .hero-inner{z-index:auto}.home-hero .hero-copy{position:relative;z-index:2}.home-hero .enquiry-card{position:relative;z-index:4}
+.giraffe-layer{position:absolute;left:0;right:0;bottom:0;height:84%;z-index:3;pointer-events:none;overflow:hidden}
+.giraffe-stage{position:relative;background:#fff;min-height:100vh;min-height:100svh;overflow:hidden;display:flex;align-items:flex-start;justify-content:center}
+.giraffe-walk{position:absolute;inset:0}
+.giraffe-caption{position:relative;z-index:1;text-align:center;padding:64px 24px 0;pointer-events:none}.giraffe-caption h2{font-size:clamp(30px,4vw,48px);margin-top:10px}
+@media(max-width:900px){.giraffe-layer{display:none}}

@@ -110,6 +110,7 @@ class HomeView(AntiSpamViewMixin, ListView):
 
         if cached_data:
             context.update(cached_data)
+            self._vary(context)
             return context
 
         # Services already in object_list
@@ -141,32 +142,32 @@ class HomeView(AntiSpamViewMixin, ListView):
             context['tab_destinations'][category.id] = self._organize_destinations(cat_destinations)
 
         # Packages with only necessary fields - FIXED: use star_rating not starRating
-        context['awesome_packages'] = list(AwesomePackages.objects.exclude(slug__isnull=True).order_by('-id')[:4])
+        context['awesome_packages'] = list(AwesomePackages.objects.exclude(slug__isnull=True).order_by('-id')[:12])
 
         # Testimonials
-        context['testimonials'] = Testimonials.objects.only(
-            'id', 'name', 'image', 'feedback', 'location'
-        ).order_by('-id')[:6]
+        context['testimonials'] = list(Testimonials.objects.only(
+            'id', 'name', 'image', 'feedback', 'location', 'star_rating'
+        ).order_by('-id')[:12])
 
         # Blogs
-        context['blogs'] = Blogs.objects.only(
+        context['blogs'] = list(Blogs.objects.only(
             'id', 'title', 'image', 'published_date', 'author', 'slug'
-        ).order_by('-published_date')[:3]
+        ).order_by('-published_date')[:6])
 
         # About section images (looping slideshow) - falls back to the
         # static default image in the template if none are uploaded yet
-        context['about_images'] = AboutImage.objects.filter(
+        context['about_images'] = list(AboutImage.objects.filter(
             is_active=True
-        ).only('id', 'image', 'caption')[:12]
+        ).only('id', 'image', 'caption')[:12])
 
         # Hero carousel slides - falls back to the hardcoded static
         # slides in the template if none are uploaded yet
-        context['hero_slides'] = HeroSlide.objects.filter(
+        context['hero_slides'] = list(HeroSlide.objects.filter(
             is_active=True
         ).only(
             'id', 'media_type', 'image', 'video', 'fallback_image',
             'eyebrow_text', 'title', 'subtitle', 'button_text', 'button_url'
-        )[:10]
+        )[:10])
 
         # Cache data for 15 minutes (only for non-authenticated users)
         if not self.request.user.is_authenticated:
@@ -178,7 +179,21 @@ class HomeView(AntiSpamViewMixin, ListView):
             }
             cache.set(cache_key, cache_data, 900)
 
+        self._vary(context)
         return context
+
+    @staticmethod
+    def _vary(context):
+        """Every visit shows a different mix: hero slides and pictures are shuffled, packages, reviews and posts are
+        drawn from a bigger pool (the pool is cached; the draw is not)."""
+        import random
+        for key in ('hero_slides', 'about_images'):
+            items = list(context.get(key) or [])
+            random.shuffle(items)
+            context[key] = items
+        for key, n in (('awesome_packages', 4), ('testimonials', 6), ('blogs', 3)):
+            pool = list(context.get(key) or [])
+            context[key] = random.sample(pool, min(n, len(pool)))
 
     def _organize_destinations(self, destinations):
         """Organize destinations with proper orientation"""
