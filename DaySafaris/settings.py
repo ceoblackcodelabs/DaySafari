@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     'Invoices',
     'EmailSetup',
     'django_ckeditor_5',
+    'seo',                       # robots.txt, llms.txt, canonical/OG defaults, JSON-LD, IndexNow
     'safaris',                   # landing pages (Kenya, Tanzania, Uganda, cruises...) + enquiry form
 ]
 
@@ -74,6 +75,7 @@ INSTALLED_APPS = [
 # smarter compression for static files).
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'seo.middleware.CanonicalHostMiddleware',
     # SmartGZip wraps WhiteNoise so static CSS/JS are compressed too, but only
     # compresses text-like 200 responses (never videos or Range/206 replies).
     'DaySafaris.middleware.SmartGZipMiddleware',
@@ -81,11 +83,13 @@ MIDDLEWARE = [
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.locale.LocaleMiddleware',
     'ClientRequests.antispam.CurrentRequestMiddleware',
+    'seo.middleware.LowercaseRedirectMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'seo.middleware.RobotsHeaderMiddleware',
 ]
 
 ROOT_URLCONF = 'DaySafaris.urls'
@@ -107,6 +111,7 @@ TEMPLATES = [
                 'Home.context_processors.lead_popup',
                 'Home.context_processors.christmas',
                 'safaris.context_processors.nav',
+                'seo.context_processors.seo',
             ],
         },
     },
@@ -398,3 +403,26 @@ if not DEBUG:
     SECURE_SSL_REDIRECT = config('SECURE_SSL_REDIRECT', default=True, cast=bool)
     if config('TRUST_PROXY_SSL_HEADER', default=False, cast=bool):
         SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+
+# ========== SEO ==========
+# The one public address search engines should index (no trailing slash). Everything canonical is built from it.
+SITE_URL = config('SITE_URL', default='https://daysafarisadventures.co.ke').rstrip('/')
+SITE_ORIGIN = SITE_URL
+SEO_SITE_NAME = 'Day Safaris Adventures'
+SEO_SLOGAN = 'Where Everyday is An Exploration'
+SEO_DESCRIPTION = ('Day Safaris Adventures is a Nairobi-based destination management company offering tailor-made safaris, '
+                   'trekking, cruises, beach holidays, hotels and travel services across East Africa and beyond.')
+SEO_EMAIL = config('SEO_EMAIL', default='info@daysafarisadventures.co.ke')
+SEO_PHONE = config('SEO_PHONE', default='+254759379600')
+SEO_CITY, SEO_COUNTRY = 'Nairobi', 'KE'
+SEO_AREA_SERVED = ['Kenya', 'Tanzania', 'Uganda', 'Rwanda', 'South Africa']
+SEO_CURRENCIES = 'KES, USD'
+SEO_LOGO = '/static/img/android-chrome-512x512.png'
+SEO_DEFAULT_OG_IMAGE = '/static/images/og-default.jpg'      # 1200x630
+# Social profiles for the Organization "sameAs" list. Override with SOCIAL_PROFILES in .env (comma separated).
+SOCIAL_PROFILES = [u.strip() for u in config('SOCIAL_PROFILES', default=(
+    'https://www.facebook.com/profile.php?id=1481097984,https://www.instagram.com/day_safaris,'
+    'https://www.tiktok.com/@daysafarisadventures,https://x.com/dayssafaris,https://g.page/r/CZJs5SyNuHl5EBM/review')).split(',') if u.strip()]
+# IndexNow (Bing, Yandex...): any 8-128 character letters/digits/dashes. Leave empty to switch the pings off.
+INDEXNOW_KEY = config('INDEXNOW_KEY', default='')

@@ -12,6 +12,12 @@ class _Base(Sitemap):
     alternates = True
     x_default = True
 
+    def get_domain(self, site=None):
+        """Always the one canonical host (SITE_URL), whatever host the sitemap was fetched from."""
+        from urllib.parse import urlsplit
+        from django.conf import settings
+        return urlsplit(settings.SITE_URL).netloc
+
 
 class StaticPagesSitemap(_Base):
     priority = 0.8
@@ -39,7 +45,7 @@ class PackagesSitemap(_Base):
         return reverse('package_detail', args=[obj.slug])
 
     def lastmod(self, obj):
-        return obj.created_at
+        return obj.updated_at or obj.created_at
 
 
 class DestinationsSitemap(_Base):
@@ -72,7 +78,7 @@ class BlogSitemap(_Base):
         return reverse('blog_detail', args=[obj.slug])
 
     def lastmod(self, obj):
-        return obj.published_date
+        return obj.updated_at or obj.published_date
 
 
 class GuidesSitemap(_Base):

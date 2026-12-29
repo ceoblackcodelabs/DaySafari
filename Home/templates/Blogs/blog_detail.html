@@ -1,11 +1,11 @@
 {% extends "Home/base.html" %}
-{% load i18n image_tags %}
+{% load seo_extras i18n image_tags %}
 {% block title %}{{ blog.seo_title|default:blog.title }} - Day Safaris Adventures{% endblock %}
 {% block meta_description %}{% if blog.seo_description %}{{ blog.seo_description }}{% else %}{{ blog.content|striptags|truncatechars:155 }}{% endif %}{% endblock %}
 {% block og_title_inner %}{{ blog.seo_title|default:blog.title }}{% endblock %}
 {% block og_type %}article{% endblock %}
 {% block og_image %}{% if blog.image %}{{ request.scheme }}://{{ request.get_host }}{{ blog.image.url }}{% endif %}{% endblock %}
-{% block structured_data %}{% if blog.schema_markup %}<script type="application/ld+json">{{ blog.schema_markup|safe }}</script>{% else %}<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"{{ blog.seo_title|default:blog.title|escapejs }}","author":{"@type":"Person","name":"{{ blog.author|escapejs }}"},"datePublished":"{{ blog.published_date|date:'c' }}"}</script>{% endif %}{% endblock %}
+{% block structured_data %}{% article_jsonld blog %}{% endblock %}
 {% block body %}
 <section class="page-hero"><div class="page-hero-in"><nav class="crumbs" aria-label="Breadcrumb"><a href="{% url 'home' %}">{% trans "Home" %}</a><a href="{% url 'blog' %}">{% trans "Blog" %}</a><span>{{ blog.title|truncatechars:40 }}</span></nav>{% if blog.category %}<span class="pill gold">{{ blog.category.name }}</span>{% endif %}<h1 style="margin-top:12px;font-size:44px">{{ blog.title }}</h1><div class="card-meta" style="margin-top:14px;color:#cfdbcf"><span>{% icon 'user' 13 %}{{ blog.author }}</span><span>{% icon 'calendar' 13 %}{{ blog.published_date|date:"d M Y" }}</span><span>{% icon 'clock' 13 %}{{ reading_time }} {% trans "min read" %}</span></div></div></section>
 <section class="section"><div class="split">

@@ -148,6 +148,7 @@ class AwesomePackages(models.Model):
     seo_title = models.CharField('SEO title', max_length=70, blank=True, help_text='Google title, about 60 characters. Empty = the package name')
     seo_description = models.CharField('SEO description', max_length=170, blank=True, help_text='Google snippet, about 155 characters. Empty = made from the description')
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True, null=True, editable=False)
 
     class Meta:
         verbose_name = 'Package'

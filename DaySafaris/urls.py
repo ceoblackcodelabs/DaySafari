@@ -29,28 +29,23 @@ from django.http import HttpResponse
 from django.views.decorators.cache import cache_page
 from django.views.generic import RedirectView
 from Home.sitemaps import sitemaps
+from seo import views as seo_views
 from DaySafaris.media import serve_media_with_range
 from safaris.urls import api_urlpatterns as safaris_api_urls, urlpatterns as safaris_urls
-
-ROBOTS_TXT = """User-agent: *
-Allow: /
-Disallow: /*/admin/
-Disallow: /ckeditor5/
-Disallow: /api/
-Disallow: /i18n/
-
-Sitemap: https://daysafarisadventures.co.ke/sitemap.xml
-"""
 
 urlpatterns = [
     path('api/v1/', include('Hotels.api_urls')),
     path('favicon.ico', RedirectView.as_view(url='/static/img/favicon.ico', permanent=True)),
-    path('robots.txt', lambda request: HttpResponse(ROBOTS_TXT, content_type='text/plain')),
+    path('robots.txt', seo_views.robots_txt, name='robots_txt'),
+    path('llms.txt', seo_views.llms_txt, name='llms_txt'),
     path('sitemap.xml', cache_page(3600)(sitemap), {'sitemaps': sitemaps}, name='django.contrib.sitemaps.views.sitemap'),
     path('i18n/', include('django.conf.urls.i18n')),  # Language switcher endpoint
     path('ckeditor5/', include('django_ckeditor_5.urls')),
     *safaris_api_urls,
 ]
+
+if getattr(settings, 'INDEXNOW_KEY', ''):
+    urlpatterns.append(path(f'{settings.INDEXNOW_KEY}.txt', seo_views.indexnow_key, name='indexnow_key'))
 
 urlpatterns += i18n_patterns(
     path('admin/', admin.site.urls),

@@ -1,0 +1,63 @@
+"""Crawl hygiene: one host, lowercase duplicates redirected, and noindex headers for private/system paths."""
+from django.conf import settings
+from django.http import HttpResponsePermanentRedirect
+from django.urls import Resolver404, resolve
+
+from .utils import site_url
+
+NOINDEX_PREFIXES = ('/api/', '/ckeditor5/', '/i18n/')
+NOINDEX_PARTS = ('/admin/', '/accounts/')
+SKIP_PREFIXES = ('/static/', '/media/', '/favicon', '/robots.txt', '/sitemap.xml', '/llms.txt')
+
+
+class CanonicalHostMiddleware:
+    """www.example.com -> example.com (and the reverse, if SITE_URL uses www) with a 301, so one host gets indexed."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if not settings.DEBUG:
+            canonical = site_url().split('://', 1)[-1].lower()
+            host = request.get_host().split(':')[0].lower()
+            bare = canonical[4:] if canonical.startswith('www.') else canonical
+            if host != canonical and host in (bare, 'www.' + bare):
+                return HttpResponsePermanentRedirect(f'{site_url()}{request.get_full_path()}')
+        return self.get_response(request)
+
+
+class LowercaseRedirectMiddleware:
+    """/EN/Blog/ -> /en/blog/ with a 301 when only the lowercase form is a real page. Routes that are legitimately
+    mixed-case (e.g. /trekking/Mt-Kenya/) keep working as they are."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        path = request.path_info
+        if request.method in ('GET', 'HEAD') and path != path.lower() and not path.startswith(SKIP_PREFIXES):
+            try:
+                resolve(path)
+            except Resolver404:
+                try:
+                    resolve(path.lower())
+                except Resolver404:
+                    pass
+                else:
+                    qs = request.META.get('QUERY_STRING')
+                    return HttpResponsePermanentRedirect(path.lower() + (f'?{qs}' if qs else ''))
+        return self.get_response(request)
+
+
+class RobotsHeaderMiddleware:
+    """X-Robots-Tag: noindex on admin, accounts, API and other system responses, whatever the template says."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        path = request.path
+        if path.startswith(NOINDEX_PREFIXES) or any(p in path for p in NOINDEX_PARTS):
+            response['X-Robots-Tag'] = 'noindex, nofollow'
+        return response

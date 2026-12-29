@@ -1,8 +1,9 @@
 {% extends "Home/base.html" %}
-{% load i18n service_tags %}
+{% load seo_extras i18n service_tags %}
 {% block title %}{{ service.name }} - Days Safaris Adventures{% endblock %}
 {% block meta_description %}{{ service.description|truncatechars:155 }}{% endblock %}
 {% block og_title_inner %}{{ service.name }}{% endblock %}
+{% block structured_data %}{% service_jsonld page_title|seo_title page_description %}{% endblock %}
 {% block body %}
 <section class="page-hero"><div class="page-hero-in"><nav class="crumbs" aria-label="Breadcrumb"><a href="{% url 'home' %}">{% trans "Home" %}</a><a href="{% url 'services' %}">{% trans "Services" %}</a><span>{{ service.name }}</span></nav><h1>{{ service.name }}</h1></div></section>
 <section class="section"><div class="split"><div><div class="prose wide"><p>{{ service.description|linebreaksbr }}</p></div>

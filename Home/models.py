@@ -231,6 +231,7 @@ class Blogs(models.Model):
     content = CKEditor5Field('Content', config_name='default')
     likes = models.IntegerField(default=0)
     published_date = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True, null=True, editable=False)
     image = models.ImageField(default='blog_images/default.jpg', upload_to='blog_images/', blank=True, null=True, validators=[validate_image_10mb])
 
     class Meta:

@@ -1,8 +1,9 @@
 {% extends "Home/base.html" %}
-{% load i18n image_tags %}
+{% load seo_extras i18n image_tags %}
 {% block title %}{% block st_title %}{% endblock %} - Days Safaris Adventures{% endblock %}
 {% block meta_description %}{% block st_desc %}{% endblock %}{% endblock %}
 {% block og_title_inner %}{% block st_og %}{% endblock %}{% endblock %}
+{% block structured_data %}{% service_jsonld page_title|seo_title page_description %}{% endblock %}
 {% block body %}
 <section class="page-hero"><div class="page-hero-in"><nav class="crumbs" aria-label="Breadcrumb"><a href="{% url 'home' %}">{% trans "Home" %}</a><a href="{% url 'services' %}">{% trans "Services" %}</a><span>{% block st_crumb %}{% endblock %}</span></nav><h1>{% block st_h1 %}{% endblock %}</h1></div></section>
 <section class="section"><div class="split"><div><p class="eyebrow dark">{% trans "Welcome to Day Safaris Adventures" %}</p><h2 style="font-size:38px;margin:10px 0 18px">{% block st_h2 %}{% endblock %}</h2><div class="prose wide">{% block st_body %}{% endblock %}</div>
