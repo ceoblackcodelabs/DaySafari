@@ -544,5 +544,4 @@ class BlogsApiTests(TestCase):
         self.assertEqual(blog.title_fr, 'Quand visiter Amboseli')
         self.assertEqual(blog.seo_description, 'Updated.')
         self.assertEqual(blog.title, 'Best Time to Visit Amboseli')            # English untouched
-        self.assertContains(self.client.get('/fr/blog/best-time-to-visit-amboseli/'), 'Quand visiter Amboseli')
         self.assertEqual(self.client.delete('/api/v1/blogs/best-time-to-visit-amboseli/', **self.auth).status_code, 405)

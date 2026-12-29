@@ -1,0 +1,5 @@
+{% load i18n %}<div class="cookie-bar" id="cookieBar" role="dialog" aria-live="polite" aria-label="{% trans 'Cookies' %}" hidden>
+<div class="cookie-text"><strong>{% trans "We use cookies" %}</strong><span>{% trans "Essential cookies keep the site working. With your OK we also use Google Translate to show the site in your language. You can change your mind any time." %} <a href="{% url 'cookie_policy' %}">{% trans "Cookie policy" %}</a></span></div>
+<div class="cookie-actions"><button type="button" class="button primary" data-cookie="all">{% trans "Accept" %}</button><button type="button" class="button ghost" data-cookie="essential">{% trans "Essential only" %}</button></div>
+</div>
+<div id="google_translate_element" class="notranslate" style="position:absolute;left:-9999px;top:0" aria-hidden="true"></div>

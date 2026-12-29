@@ -61,3 +61,18 @@ class RobotsHeaderMiddleware:
         if path.startswith(NOINDEX_PREFIXES) or any(p in path for p in NOINDEX_PARTS):
             response['X-Robots-Tag'] = 'noindex, nofollow'
         return response
+
+
+class LegacyLanguageRedirectMiddleware:
+    """The site is one English site translated by Google Translate in the browser, so the old /fr/ /sw/ /es/ /de/ /it/
+    address variants redirect to the English page (301) and search engines keep one version of every page."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        path = request.path_info
+        if request.method in ('GET', 'HEAD') and len(path) >= 4 and path[0] == '/' and path[3:4] == '/' and path[1:3].lower() in ('fr', 'sw', 'es', 'de', 'it'):
+            qs = request.META.get('QUERY_STRING')
+            return HttpResponsePermanentRedirect('/en' + path[3:] + (f'?{qs}' if qs else ''))
+        return self.get_response(request)

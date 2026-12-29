@@ -8,9 +8,7 @@ from Places.models import AwesomePackages, Destinations
 
 class _Base(Sitemap):
     protocol = 'https'
-    i18n = True            # one entry per language, with hreflang alternates
-    alternates = True
-    x_default = True
+    i18n = False           # one English URL per page (Google Translate handles other languages in the browser)
 
     def get_domain(self, site=None):
         """Always the one canonical host (SITE_URL), whatever host the sitemap was fetched from."""

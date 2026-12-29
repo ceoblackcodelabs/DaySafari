@@ -169,7 +169,7 @@ class SiteHealthTests(TestCase):
                 self.assertNotRegex(html, r'\{%|%\}|\{\{', 'unrendered template code leaked into the page')
                 self.assertNotIn('%7B%', html)
                 self.assertEqual(len(re.findall(r'<meta name="description"', html)), 1)
-                self.assertIn('hreflang="x-default"', html)
+                self.assertNotIn('hreflang="fr"', html)     # one English version; visitors translate in the browser
 
     def test_pages_have_unique_meta_descriptions(self):
         seen = {}
@@ -501,34 +501,18 @@ class I18nTests(SiteHealthTests):
                 self.assertNotIn('#, fuzzy', block, f'{lang}: fuzzy entry {m.group(1)[:60]}')
                 self.assertNotEqual(m.group(2).replace('"', '').strip(), '', f'{lang}: untranslated {m.group(1)[:60]}')
 
-    def test_every_public_page_works_in_every_language(self):
+    def test_old_language_addresses_redirect_to_english(self):
+        """One English site: other-language prefixes 301 to /en/ and the language picker is Google Translate."""
         for lang in self.LANGS:
-            for url in self.urls():
-                path = '/' + lang + url[3:]
-                with self.subTest(url=path):
-                    r = self.client.get(path)
-                    self.assertEqual(r.status_code, 200)
-                    html = r.content.decode()
-                    self.assertIn(f'<html lang="{lang}"', html)
-                    self.assertNotRegex(html, r'\{%|%\}|\{\{', 'unrendered template code leaked into the page')
-
-    def test_navigation_and_forms_are_translated(self):
-        expect = {'fr': ('Hôtels', 'Contactez-nous'), 'de': ('Hotels', 'Kontakt'), 'es': ('Hoteles', 'Contacto'),
-                  'sw': ('Hoteli', 'Wasiliana'), 'it': ('Hotel', 'Contatti')}
-        for lang, words in expect.items():
-            html = self.client.get(f'/{lang}/contact/').content.decode()
-            for w in words:
-                self.assertIn(w, html, f'{lang}: expected {w!r} on the contact page')
-            self.assertNotIn('Get In Touch With Us', html)
-            self.assertNotIn('Send Us a Message', html)
-        # booking form placeholders come from forms.py
-        self.assertIn('Choisir une destination', self.client.get('/fr/booking/').content.decode())
-
-    def test_meta_description_is_translated(self):
-        fr = self.client.get('/fr/contact/').content.decode()
-        en = self.client.get('/en/contact/').content.decode()
-        d = lambda h: re.search(r'<meta name="description" content="([^"]*)"', h).group(1)
-        self.assertNotEqual(d(fr), d(en))
+            if lang == 'en':
+                continue
+            r = self.client.get(f'/{lang}/contact/?x=1')
+            self.assertEqual(r.status_code, 301)
+            self.assertEqual(r['Location'], '/en/contact/?x=1')
+        html = self.client.get('/en/').content.decode()
+        self.assertIn('data-gt-lang', html)
+        self.assertNotIn('action="/i18n/setlang/"', html)
+        self.assertEqual(self.client.get('/', HTTP_ACCEPT_LANGUAGE='fr').headers['Location'], '/en/')
 
     def test_form_messages_use_the_active_language(self):
         from django.utils import translation
@@ -549,18 +533,6 @@ class I18nTests(SiteHealthTests):
             self.assertEqual(cat.category, 'Beach')      # no French yet -> English fallback
         with translation.override('en'):
             self.assertEqual(blog.title, 'Safari tips')
-
-    def test_blog_category_filter(self):
-        from Home.models import Blogs, BlogCategory
-        from django.utils import translation
-        with translation.override('en'):
-            cat = BlogCategory.objects.create(name='Tips', name_fr='Conseils')
-            Blogs.objects.create(title='Tip one', author='A', content='<p>x</p>', category=cat)
-            Blogs.objects.create(title='Other one', author='A', content='<p>y</p>')
-        html = self.client.get(f'/fr/blog/?category={cat.slug}').content.decode()
-        self.assertIn('Tip one', html)
-        self.assertNotIn('Other one', html)
-        self.assertIn('Conseils', html)
 
     def test_home_offers_form_two_rows_and_hide_expired(self):
         import shutil, tempfile
