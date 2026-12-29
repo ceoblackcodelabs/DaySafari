@@ -78,7 +78,8 @@ class QuickLeadAdmin(admin.ModelAdmin):
         w = csv.writer(resp)
         w.writerow(['Date', 'Name', 'Phone', 'Tour', 'Message', 'Language', 'Status', 'Page'])
         for q in queryset:
-            w.writerow([q.created_at.strftime('%Y-%m-%d %H:%M'), q.name, q.phone, q.tour, q.message, q.language, q.status, q.page_url])
+            from DaySafaris.csvsafe import safe_row
+            w.writerow(safe_row([q.created_at.strftime('%Y-%m-%d %H:%M'), q.name, q.phone, q.tour, q.message, q.language, q.status, q.page_url]))
         return resp
     export_csv.short_description = 'Download selected leads as CSV'
 

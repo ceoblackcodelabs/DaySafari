@@ -150,3 +150,9 @@ class SecurityHardeningTests(TestCase):
         out = Template('{% load seo_extras %}{% article_jsonld blog %}').render(Context({'blog': blog}))
         self.assertEqual(out.count('<script'), 1)
         self.assertEqual(out.count('</script>'), 1)
+
+
+class CsvSafetyTests(TestCase):
+    def test_formula_cells_are_neutralised(self):
+        from DaySafaris.csvsafe import safe_row
+        self.assertEqual(safe_row(['=1+1', '+254', 'ok', 5]), ["'=1+1", "'+254", 'ok', 5])

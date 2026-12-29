@@ -19,6 +19,10 @@ SECRET_KEY = config('SECRET_KEY', default='django-insecure-i9#fnbul=t8lgg$(zv1x^
 # Django keep every SQL query in memory and render slow debug pages.
 # Local development: put DEBUG=True in your .env.
 DEBUG = config('DEBUG', default=False, cast=bool)
+if not DEBUG and SECRET_KEY.startswith('django-insecure'):
+    # the default key is public (it is in the source code): never run a live site on it
+    from django.core.exceptions import ImproperlyConfigured
+    raise ImproperlyConfigured('Set SECRET_KEY in the .env file.')
 
 ALLOWED_HOSTS = ["*"] if DEBUG else [
     "daysafarisadventures.co.ke",

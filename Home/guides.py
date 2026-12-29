@@ -1,5 +1,6 @@
 """Guide profile pages: public profile, lead capture (form, QR code, events), owner inline editing and analytics."""
 import csv
+from DaySafaris.csvsafe import safe_row
 import datetime
 import json
 import logging
@@ -244,8 +245,8 @@ def guide_analytics(request, slug):
         writer = csv.writer(response)
         writer.writerow(['Date', 'Name', 'Phone', 'Email', 'Interest', 'Group', 'Travelling', 'Source', 'Event', 'Status', 'Message'])
         for l in leads:
-            writer.writerow([l.created_at.strftime('%Y-%m-%d %H:%M'), l.name, l.phone, l.email, l.get_category_display(),
-                             l.group_size or '', l.travel_date or '', l.get_source_display(), l.event, l.status, l.message])
+            writer.writerow(safe_row([l.created_at.strftime('%Y-%m-%d %H:%M'), l.name, l.phone, l.email, l.get_category_display(),
+                                      l.group_size or '', l.travel_date or '', l.get_source_display(), l.event, l.status, l.message]))
         return response
     today = timezone.localdate()
     start = today - timedelta(days=29)
