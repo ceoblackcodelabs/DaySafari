@@ -20,8 +20,9 @@ class Bookings(models.Model):
                                          related_name='bookings')
     hotel = models.ForeignKey('Hotels.Hotel', on_delete=models.SET_NULL, blank=True, null=True,
                               related_name='enquiries')
+    destination_other = models.CharField('Destination (typed by the visitor)', max_length=100, blank=True)
     persons = models.IntegerField(default=1)
-    date = models.DateField(default=timezone.now)          # travel date / check-in
+    date = models.DateField('Travel date', default=timezone.now)          # travel date / check-in
     check_out = models.DateField(null=True, blank=True)    # hotel stays
     has_children = models.BooleanField(null=True, blank=True)      # hotel enquiries: travelling with kids?
     children_count = models.PositiveSmallIntegerField(null=True, blank=True)
@@ -46,7 +47,7 @@ class Bookings(models.Model):
     def item_name(self):
         """What was booked, whichever type it is."""
         item = self.destination or self.trekking_package or self.hotel
-        return str(item) if item else 'General enquiry'
+        return str(item) if item else (self.destination_other or 'General enquiry')
 
     def __str__(self):
         return f"{self.name} - {self.item_name}"
@@ -58,6 +59,7 @@ class Contact(models.Model):
     email = models.EmailField()
     subject = models.CharField(max_length=200)
     message = models.TextField()
+    travel_date = models.DateField('Planned travel date', null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     status = models.CharField(max_length=20, default='New', choices=[('New', 'New'), ('Read', 'Read'), ('Closed', 'Closed'), ('Spam', 'Spam')])
     
@@ -79,6 +81,7 @@ class QuickLead(models.Model):
     email = models.EmailField(blank=True)
     tour = models.CharField(max_length=160, blank=True)
     message = models.TextField(blank=True)
+    travel_date = models.DateField('Planned travel date', null=True, blank=True)
     page_url = models.CharField(max_length=300, blank=True)
     language = models.CharField(max_length=8, blank=True)
     ip = models.GenericIPAddressField(null=True, blank=True)

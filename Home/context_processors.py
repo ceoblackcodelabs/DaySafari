@@ -141,7 +141,7 @@ def lead_popup(request):
         from .service_forms import config_for
         from safaris.leads import next_months
         token, cfg, months = lead_token(), config_for(name), next_months()
-    return {'show_lead_popup': show, 'lead_ts': token, 'lead_cfg': cfg, 'lead_months': months, 'show_cta': bool(name) and name not in cta_skip and 'admin' not in app
+    return {'show_lead_popup': show, 'lead_ts': token, 'lead_cfg': cfg, 'lead_months': months, 'today_iso': date.today().isoformat(), 'show_cta': bool(name) and name not in cta_skip and 'admin' not in app
             and '/admin/' not in request.path}
 
 

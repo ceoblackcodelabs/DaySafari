@@ -10,7 +10,7 @@ from .antispam import AntiSpamFormMixin
 class BookingsForm(AntiSpamFormMixin, forms.ModelForm):
     class Meta:
         model = Bookings
-        fields = ['name', 'email', 'phone', 'destination', 'persons', 'date', 'message']
+        fields = ['name', 'email', 'phone', 'destination', 'destination_other', 'persons', 'date', 'message']
         widgets = {
             'name': forms.TextInput(attrs={
                 'class': 'form-control bg-white border-0',
@@ -29,7 +29,11 @@ class BookingsForm(AntiSpamFormMixin, forms.ModelForm):
             }),
             'destination': forms.Select(attrs={
                 'class': 'form-select bg-white border-0',
-                'required': 'required'
+                'data-allow-other': '1',
+            }),
+            'destination_other': forms.TextInput(attrs={
+                'class': 'form-control bg-white border-0', 'maxlength': '100',
+                'placeholder': _('Type where you would like to go'), 'data-other-for': 'destination',
             }),
             'persons': forms.Select(attrs={
                 'class': 'form-select bg-white border-0',
@@ -50,8 +54,14 @@ class BookingsForm(AntiSpamFormMixin, forms.ModelForm):
             }),
         }
     
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+    def __init__(self, data=None, *args, **kwargs):
+        if data is not None and data.get('destination') == '__other__':     # visitor typed their own destination
+            data = data.copy()
+            data['destination'] = ''
+        super().__init__(data, *args, **kwargs)
+        self.fields['destination'].required = False
+        self.fields['destination_other'].required = False
+        self.fields['destination_other'].label = False
         # Set up destination choices
         self.fields['destination'].queryset = Destinations.objects.all().order_by('name')
         self.fields['destination'].empty_label = _("Select Destination")
@@ -65,9 +75,18 @@ class BookingsForm(AntiSpamFormMixin, forms.ModelForm):
         self.fields['phone'].label = False
         self.fields['destination'].label = False
         self.fields['persons'].label = False
-        self.fields['date'].label = False
+        self.fields['date'].label = _('Travel date')
         self.fields['message'].label = False
     
+    def clean(self):
+        cleaned = super().clean()
+        if not self.errors and not cleaned.get('destination') and not (cleaned.get('destination_other') or '').strip():
+            self.add_error('destination', _('Please choose a destination or type where you would like to go.'))
+        return cleaned
+
+    def clean_destination_other(self):
+        return ' '.join((self.cleaned_data.get('destination_other') or '').split())[:100]
+
     def clean_persons(self):
         persons = self.cleaned_data.get('persons')
         if persons and persons < 1:
@@ -95,8 +114,9 @@ class BookingsForm(AntiSpamFormMixin, forms.ModelForm):
 class ContactForm(AntiSpamFormMixin, forms.ModelForm):
     class Meta:
         model = Contact
-        fields = ['name', 'email', 'subject', 'message']
+        fields = ['name', 'email', 'subject', 'travel_date', 'message']
         widgets = {
+            'travel_date': forms.DateInput(attrs={'class': 'form-control border-0', 'type': 'date', 'min': date.today().isoformat()}),
             'name': forms.TextInput(attrs={
                 'class': 'form-control border-0',
                 'placeholder': _('Your Name')
@@ -116,4 +136,15 @@ class ContactForm(AntiSpamFormMixin, forms.ModelForm):
             }),
         }
     
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['travel_date'].required = False
+        self.fields['travel_date'].label = _('When do you plan to travel? (optional)')
+
+    def clean_travel_date(self):
+        d = self.cleaned_data.get('travel_date')
+        if d and d < date.today():
+            raise ValidationError(_('Travel date cannot be in the past.'))
+        return d
+
     # clean_name / clean_email / clean_subject / clean_message come from AntiSpamFormMixin.

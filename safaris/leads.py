@@ -71,6 +71,12 @@ def validate(raw):
         raise ValueError('Please enter an email, a WhatsApp number, or both.')
 
     candidate = _text(raw.get('destination_key'), 30)
+    other_dest = ''
+    if candidate == '__other__' and not page['destination']:          # the visitor typed their own destination
+        other_dest = ' '.join(_text(raw.get('destination_other'), 100).split())
+        if len(other_dest) < 2:
+            raise ValueError('Please type where you would like to go.')
+        candidate = ''
     key = page['destination'] or (candidate if candidate in content.DESTINATIONS else None)
     dest = content.DESTINATIONS.get(key)
     trip_id = _text(raw.get('trip_id'), 70)
@@ -85,8 +91,19 @@ def validate(raw):
     if not 1 <= travellers <= 50:
         raise ValueError('Enter between 1 and 50 travellers.')
 
-    month = _text(raw.get('travel_month'), 40)
-    if month != 'Still deciding':
+    travel_date = None
+    raw_date = _text(raw.get('travel_date'), 10)
+    if raw_date:
+        try:
+            travel_date = date.fromisoformat(raw_date)
+        except ValueError:
+            raise ValueError('Please choose a valid travel date.')
+        if travel_date < date.today() or (travel_date - date.today()).days > 1100:
+            raise ValueError('Please choose a travel date within the next three years.')
+    month = _text(raw.get('travel_month'), 40) or 'Still deciding'
+    if travel_date:
+        month = f'{travel_date:%Y-%m}'
+    elif month != 'Still deciding':
         if not re.fullmatch(r'\d{4}-(0[1-9]|1[0-2])', month):
             raise ValueError('Choose a travel month or Still deciding.')
         today = date.today().replace(day=1)
@@ -97,7 +114,9 @@ def validate(raw):
     supplied = raw.get('answers') if isinstance(raw.get('answers'), dict) else {}
     for q in (dest['questions'] if dest else []):
         answer = _text(supplied.get(q['key']))
-        if answer and answer not in q['options']:
+        if answer.startswith('Other: ') and len(answer) > 9:            # typed by the visitor
+            answer = ' '.join(answer.split())[:120]
+        elif answer and answer not in q['options']:
             raise ValueError(f"Please choose a valid answer for {q['label'].lower()}")
         if answer:
             answers[q['key']] = answer
@@ -105,8 +124,9 @@ def validate(raw):
     utm = {k: _text(incoming.get(k)) for k in UTM_KEYS if _text(incoming.get(k))}
     return {
         'id': sid, 'full_name': name, 'email': email, 'phone': phone,
-        'kind': dest['group'] if dest else 'safari', 'destination': dest['label'] if dest else 'Help me choose',
-        'destination_key': key or 'undecided', 'item': offer['name'] if offer else '', 'trip_id': offer['id'] if offer else '',
+        'kind': dest['group'] if dest else 'safari', 'destination': dest['label'] if dest else (f'Other: {other_dest}' if other_dest else 'Help me choose'),
+        'destination_other': other_dest, 'travel_date': travel_date.isoformat() if travel_date else '',
+        'destination_key': key or ('other' if other_dest else 'undecided'), 'item': offer['name'] if offer else '', 'trip_id': offer['id'] if offer else '',
         'travel_month': month, 'travellers': travellers, 'answers': answers, 'notes': _text(raw.get('notes'), 1200),
         'page_slug': page['slug'] or 'home', 'page_title': page['title'], 'utm': utm,
     }
@@ -125,7 +145,8 @@ def save(data, request):
 
     lines = [f"Enquiry from the {data['page_title']} page ({data['page_slug']}).",
              f"Interested in: {data['destination']}" + (f" - {data['item']}" if data['item'] else ''),
-             f"Travel month: {data['travel_month']}", f"Travellers: {data['travellers']}"]
+             (f"Travel date: {date.fromisoformat(data['travel_date']):%d %b %Y}" if data['travel_date'] else f"Travel month: {data['travel_month']}"),
+             f"Travellers: {data['travellers']}"]
     lines += [f'{k.replace("_", " ").capitalize()}: {v}' for k, v in data['answers'].items()]
     if data['notes']:
         lines.append(f"Notes: {data['notes']}")
@@ -136,10 +157,12 @@ def save(data, request):
     elif data['phone']:
         lines.append('Reach me on: email and WhatsApp')
     month = data['travel_month']
-    when = date.today() if month == 'Still deciding' else date(int(month[:4]), int(month[5:]), 1)
+    when = (date.fromisoformat(data['travel_date']) if data['travel_date']
+            else date.today() if month == 'Still deciding' else date(int(month[:4]), int(month[5:]), 1))
     booking = Bookings(
         booking_type='hotel' if data['kind'] == 'hotel' else 'safari', name=data['full_name'],
         email=data['email'] or 'email@example.com', phone=data['phone'], persons=data['travellers'], date=when,
+        destination_other=data['destination_other'],
         message='\n'.join(lines), client=request.user if request.user.is_authenticated else None)
     booking.save()
     cache.set(marker, booking.pk, 86400)

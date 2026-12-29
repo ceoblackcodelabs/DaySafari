@@ -89,7 +89,7 @@ def forward_to_crm(lead):
                 'name': getattr(lead, 'name', ''), 'email': getattr(lead, 'email', '') if '@' in (getattr(lead, 'email', '') or '') and 'example.com' not in getattr(lead, 'email', '') else '',
                 'phone': getattr(lead, 'phone', '') or '', 'subject': getattr(lead, 'subject', '') or getattr(lead, 'tour', '') or '',
                 'message': getattr(lead, 'message', '') or '', 'persons': getattr(lead, 'persons', None),
-                'travel_date': str(getattr(lead, 'date', '') or ''), 'interest': getattr(lead, 'item_name', '') or getattr(lead, 'tour', '') or '',
+                'travel_date': str(getattr(lead, 'travel_date', None) or getattr(lead, 'date', '') or ''), 'interest': getattr(lead, 'item_name', '') or getattr(lead, 'tour', '') or '',
                 'page': getattr(lead, 'page_url', '') or '', 'created_at': (getattr(lead, 'created_at', None) or timezone.now()).isoformat(),
             }
             req = urllib.request.Request(url, json.dumps(payload).encode(), {'Content-Type': 'application/json', 'User-Agent': 'DaySafaris/1.0'})

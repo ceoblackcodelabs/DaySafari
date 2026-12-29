@@ -7,7 +7,7 @@ from .models import (
 @admin.register(Bookings)
 class BookingsAdmin(admin.ModelAdmin):
     list_display = ('pk', 'created_at', 'booking_type', 'name', 'email', 'phone', 'item_name', 'persons',
-                    'date', 'children', 'status')
+                    'date', 'destination_other', 'children', 'status')
     list_editable = ('status',)
     search_fields = ('name', 'email', 'phone', 'message')
     list_filter = ('status', 'booking_type', 'date', 'destination')
@@ -22,7 +22,7 @@ class BookingsAdmin(admin.ModelAdmin):
 # contact
 @admin.register(Contact)
 class ContactAdmin(admin.ModelAdmin):
-    list_display = ['name', 'email', 'subject', 'created_at', 'status']
+    list_display = ['name', 'email', 'subject', 'travel_date', 'created_at', 'status']
     list_filter = ['status', 'created_at']
     search_fields = ['name', 'email', 'subject', 'message']
     readonly_fields = ['created_at']
@@ -54,7 +54,7 @@ from .models import QuickLead
 
 @admin.register(QuickLead)
 class QuickLeadAdmin(admin.ModelAdmin):
-    list_display = ('created_at', 'name', 'phone', 'tour', 'short_message', 'language', 'status', 'chat')
+    list_display = ('created_at', 'name', 'phone', 'email', 'tour', 'travel_date', 'short_message', 'language', 'status', 'chat')
     list_editable = ('status',)
     list_filter = ('status', 'language', 'created_at')
     search_fields = ('name', 'phone', 'tour', 'message')

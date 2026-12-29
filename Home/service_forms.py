@@ -6,7 +6,7 @@ FORMS = {
     'airport_transfers': {
         'service': 'Airport transfer', 'eyebrow': 'Airport transfers', 'title': 'Book your airport transfer',
         'intro': 'Tell us where and when you land, and we will arrange your pick-up and send a clear quote.',
-        'submit': 'Request my transfer', 'when_label': 'Travel month', 'people_label': 'Passengers',
+        'submit': 'Request my transfer', 'when_label': 'Travel date', 'people_label': 'Passengers',
         'questions': [
             {'key': 'airport', 'label': 'Which airport?', 'options': ['Jomo Kenyatta (JKIA), Nairobi', 'Wilson Airport, Nairobi', 'Moi International, Mombasa', 'Kisumu', 'Other or not sure']},
             {'key': 'transfer', 'label': 'What do you need?', 'options': ['Arrival pick-up', 'Departure drop-off', 'Both ways', 'Shuttle to a hotel or park']},
@@ -41,7 +41,7 @@ FORMS = {
     'airline': {
         'service': 'Flight tickets', 'eyebrow': 'Airline tickets', 'title': 'Find me a flight',
         'intro': 'Share your route and we will search domestic and international fares for you.',
-        'submit': 'Request my fares', 'when_label': 'Travel month', 'people_label': 'Passengers',
+        'submit': 'Request my fares', 'when_label': 'Travel date', 'people_label': 'Passengers',
         'questions': [
             {'key': 'route', 'label': 'Where are you flying?', 'type': 'text', 'placeholder': 'e.g. Nairobi to Dubai'},
             {'key': 'trip', 'label': 'Trip type', 'options': ['Return', 'One way', 'Multi-city']},
@@ -88,7 +88,7 @@ SERVICE_PAGES = set(FORMS)
 def config_for(url_name):
     cfg = dict(FORMS.get(url_name) or DEFAULT)
     cfg['key'] = url_name if url_name in FORMS else 'default'
-    cfg.setdefault('when_label', 'When would you travel?')
+    cfg.setdefault('when_label', 'Travel date')
     cfg.setdefault('people_label', 'Travellers')
     cfg.setdefault('show_people', True)
     cfg['visible_q'] = [q for q in cfg['questions'] if not q.get('more')]

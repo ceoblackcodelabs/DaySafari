@@ -214,7 +214,13 @@
       e.preventDefault();
       if (busy) return;
       var data = new FormData(form), body = {}, answers = {}, utm = {};
-      data.forEach(function (v, k) { if (k.indexOf('answer__') === 0) { if (v) answers[k.slice(8)] = v; } else body[k] = v; });
+      data.forEach(function (v, k) {
+        if (k.indexOf('answer__') === 0) {
+          if (/_other$/.test(k)) return;                                   // typed text is read with its select below
+          if (v === '__other__') v = 'Other: ' + String(data.get(k + '_other') || '').trim();
+          if (v && v !== 'Other: ') answers[k.slice(8)] = v;
+        } else body[k] = v;
+      });
       body.answers = answers;
       body.travellers = Number(body.travellers);
       var params = new URLSearchParams(location.search);

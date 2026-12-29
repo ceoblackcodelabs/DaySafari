@@ -149,6 +149,7 @@ class ContactView(AntiSpamViewMixin, FormView):
 # ---------------------------------------------------------------------------
 # "What's your next adventure?" popup: save the lead; the browser opens WhatsApp itself
 # ---------------------------------------------------------------------------
+import datetime
 import re as _re
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
@@ -196,10 +197,24 @@ def lead_capture(request):
     lines = []
     for q in cfg['questions']:
         v = ' '.join((data.get('q_' + q['key']) or '').split())[:120]
-        if v and (q.get('type') == 'text' or v in q['options']):
+        if v == '__other__':                                    # the visitor typed their own answer
+            v = ' '.join((data.get('q_' + q['key'] + '_other') or '').split())[:120]
+            if v:
+                lines.append(f"{q['label']} {v}")
+        elif v and (q.get('type') == 'text' or v in q['options']):
             lines.append(f"{q['label']} {v}")
+    travel_date = None
+    raw_date = (data.get('travel_date') or '').strip()[:10]
+    if raw_date:
+        try:
+            travel_date = datetime.date.fromisoformat(raw_date)
+        except ValueError:
+            return JsonResponse({'success': False, 'error': 'date'}, status=400)
+        if travel_date < datetime.date.today() or travel_date > datetime.date.today() + datetime.timedelta(days=1100):
+            return JsonResponse({'success': False, 'error': 'date'}, status=400)
+        lines.append(f"{cfg['when_label']}: {travel_date:%d %b %Y}")
     month = (data.get('travel_month') or '')[:20]
-    if month and month != 'Still deciding' and _re.fullmatch(r'\d{4}-\d{2}', month):
+    if not travel_date and month and month != 'Still deciding' and _re.fullmatch(r'\d{4}-\d{2}', month):
         lines.append(f"{cfg['when_label']}: {month}")
     if cfg['show_people'] and (data.get('travellers') or '').isdigit():
         lines.append(f"{cfg['people_label']}: {min(int(data['travellers']), 99)}")
@@ -215,7 +230,7 @@ def lead_capture(request):
         trap('popup', reasons, name, email, phone, message, request)
         return JsonResponse({'success': True})
     lead = QuickLead.objects.create(
-        name=name, phone=phone, email=email, tour=tour, message=message,
+        name=name, phone=phone, email=email, tour=tour, message=message, travel_date=travel_date,
         page_url=(data.get('page') or '')[:300], language=(data.get('lang') or '')[:8],
         ip=get_client_ip(request) if get_client_ip(request) != 'unknown' else None,
     )
