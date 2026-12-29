@@ -683,6 +683,7 @@ class SiteAnimation(models.Model):
 
     def save(self, *args, **kwargs):
         self.pk = 1                                  # always a single row
+        kwargs.pop('force_insert', None)             # (objects.create() would otherwise fail on the existing row)
         super().save(*args, **kwargs)
         from django.core.cache import cache
         cache.delete('site_animations')
