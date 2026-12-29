@@ -131,14 +131,44 @@
   var chosen = (store('dsaLang') || '').split(':')[0];
   var active = chosen && chosen !== 'en' ? chosen : (current() !== 'en' ? current() : 'en');
   if (active !== 'en' && (consent === 'all' || (store('dsaLang') || '').indexOf(':auto') < 0)) { applyCookie(active); loadTranslate(); }
+  // A custom list instead of a native <select>: it scrolls with the wheel, touch and keys, but shows no scroll bar.
+  var pick = function (code) { store('dsaLang', code); applyCookie(code); location.reload(); };   // an explicit choice, no cookie banner needed
+  var labelOf = function (code) { for (var i = 0; i < LANGS.length; i++) if (LANGS[i][0] === code) return LANGS[i][1]; return 'English'; };
+  var openMenus = [];
+  var closeAll = function () { openMenus.forEach(function (c) { c(); }); };
+  document.addEventListener('click', function (e) { if (!e.target.closest || !e.target.closest('.gt-dd')) closeAll(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeAll(); });
   Array.prototype.forEach.call(document.querySelectorAll('select[data-gt-lang]'), function (sel) {
-    LANGS.forEach(function (l) { var o = document.createElement('option'); o.value = l[0]; o.textContent = l[1]; sel.appendChild(o); });
-    sel.value = active;
-    sel.addEventListener('change', function () {
-      store('dsaLang', sel.value);                                          // an explicit choice, no cookie banner needed
-      applyCookie(sel.value);
-      location.reload();
+    var wrap = document.createElement('div');
+    wrap.className = 'gt-dd' + (sel.classList.contains('mobile-lang') ? ' gt-dd-wide' : '');
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'gt-dd-btn';
+    btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-label', sel.getAttribute('aria-label') || 'Language');
+    btn.textContent = labelOf(active);
+    var list = document.createElement('ul'); list.className = 'gt-dd-list'; list.setAttribute('role', 'listbox'); list.hidden = true;
+    LANGS.forEach(function (l) {
+      var li = document.createElement('li'); li.setAttribute('role', 'option'); li.tabIndex = -1; li.textContent = l[1]; li.setAttribute('data-code', l[0]);
+      if (l[0] === active) li.setAttribute('aria-selected', 'true');
+      li.addEventListener('click', function () { if (l[0] === active) { closeMenu(); return; } pick(l[0]); });
+      li.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); li.click(); }
+        else if (e.key === 'ArrowDown' && li.nextSibling) { e.preventDefault(); li.nextSibling.focus(); }
+        else if (e.key === 'ArrowUp' && li.previousSibling) { e.preventDefault(); li.previousSibling.focus(); }
+      });
+      list.appendChild(li);
     });
+    var closeMenu = function () { list.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+    openMenus.push(closeMenu);
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var wasHidden = list.hidden; closeAll();
+      if (wasHidden) {
+        list.hidden = false; btn.setAttribute('aria-expanded', 'true');
+        var cur = list.querySelector('[aria-selected="true"]'); if (cur) list.scrollTop = Math.max(0, cur.offsetTop - 60);
+      }
+    });
+    btn.addEventListener('keydown', function (e) { if (e.key === 'ArrowDown') { e.preventDefault(); if (list.hidden) btn.click(); var f = list.querySelector('[aria-selected="true"]') || list.firstChild; if (f) f.focus(); } });
+    wrap.appendChild(btn); wrap.appendChild(list);
+    sel.parentNode.replaceChild(wrap, sel);
   });
   if (consent === 'all' && !store('dsaLang')) autoLanguage();
 })();

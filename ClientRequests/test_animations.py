@@ -10,7 +10,7 @@ class GiraffeSwitchTests(TestCase):
 
     def home(self):
         cache.clear()
-        return self.client.get('/en/', secure=True).content.decode()
+        return self.client.get('/', secure=True).content.decode()
 
     def test_off_by_default_nothing_on_the_page(self):
         h = self.home()

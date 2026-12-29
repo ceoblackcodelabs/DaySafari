@@ -187,7 +187,7 @@ class SiteHealthTests(TestCase):
         self.assertContains(robots, 'Sitemap: https://daysafarisadventures.co.ke/sitemap.xml')
 
     def test_unknown_page_uses_custom_404(self):
-        self.assertEqual(self.client.get('/en/no-such-page/').status_code, 404)
+        self.assertEqual(self.client.get('/no-such-page/').status_code, 404)
 
 
 
@@ -502,17 +502,17 @@ class I18nTests(SiteHealthTests):
                 self.assertNotEqual(m.group(2).replace('"', '').strip(), '', f'{lang}: untranslated {m.group(1)[:60]}')
 
     def test_old_language_addresses_redirect_to_english(self):
-        """One English site: other-language prefixes 301 to /en/ and the language picker is Google Translate."""
+        """One English site: other-language prefixes 301 to / and the language picker is Google Translate."""
         for lang in self.LANGS:
             if lang == 'en':
                 continue
             r = self.client.get(f'/{lang}/contact/?x=1')
             self.assertEqual(r.status_code, 301)
-            self.assertEqual(r['Location'], '/en/contact/?x=1')
-        html = self.client.get('/en/').content.decode()
+            self.assertEqual(r['Location'], '/contact/?x=1')
+        html = self.client.get('/').content.decode()
         self.assertIn('data-gt-lang', html)
         self.assertNotIn('action="/i18n/setlang/"', html)
-        self.assertEqual(self.client.get('/', HTTP_ACCEPT_LANGUAGE='fr').headers['Location'], '/en/')
+        self.assertEqual(self.client.get('/', HTTP_ACCEPT_LANGUAGE='fr').status_code, 200)  # the browser's language never redirects
 
     def test_form_messages_use_the_active_language(self):
         from django.utils import translation
@@ -552,7 +552,7 @@ class I18nTests(SiteHealthTests):
                 Offer.objects.create(title=f'Deal {i}', image=SimpleUploadedFile(f'o{i}.gif', gif, 'image/gif'))
             Offer.objects.create(title='Old deal', image=SimpleUploadedFile('old.gif', gif, 'image/gif'),
                                  end_date=date.today() - timedelta(days=1))
-        h1 = self.client.get('/en/').content.decode()
+        h1 = self.client.get('/').content.decode()
         self.assertEqual(h1.count('class="orow '), 2)                  # two rows: one drifts right, one left
         self.assertIn('orow-r', h1); self.assertIn('orow-l', h1)
         self.assertEqual(h1.count('class="ocard"'), 20)                # 10 deals, each shown twice for the endless loop
@@ -565,7 +565,7 @@ class I18nTests(SiteHealthTests):
         from EmailSetup import utils
         import ClientRequests.antispam as a
         from ClientRequests.antispam import lead_token
-        url = '/en/lead/'
+        url = '/lead/'
         mock.patch.object(a, 'MIN_FILL_SECONDS', 0).start()
         self.addCleanup(mock.patch.stopall)
         with mock.patch.object(utils, 'notify_staff_of_lead') as notify:
@@ -580,10 +580,10 @@ class I18nTests(SiteHealthTests):
         self.assertEqual(QuickLead.objects.count(), 1)           # honeypot filled -> nothing saved
 
     def test_popups_only_where_intended(self):
-        home = self.client.get('/en/').content.decode()
+        home = self.client.get('/').content.decode()
         self.assertIn('id="leadOverlay" data-auto="1"', home)          # pops up by itself on normal pages
         self.assertNotIn('id="popupOverlay"', home)               # the discount popup is packages-page only
-        contact = self.client.get('/en/contact/').content.decode()
+        contact = self.client.get('/contact/').content.decode()
         self.assertIn('id="leadOverlay" data-auto=""', contact)       # still opens from the Get a Quote button...
         self.assertIn('data-open-lead', contact)                       # ...but never by itself on the contact page
         self.assertNotIn('chatbot', home.lower())
@@ -609,7 +609,7 @@ class PackagesFilterTests(TestCase):
                                                price=100 + i, days=1, persons=1, star_rating=3, description='<p>x</p>')
 
     def names(self, query=''):
-        html = self.client.get('/en/packages/' + query).content.decode()
+        html = self.client.get('/packages/' + query).content.decode()
         return re.findall(r'<h2 class="pk-title"><a [^>]*>([^<]*)</a>', html)
 
     def test_each_filter(self):
@@ -633,43 +633,43 @@ class PackagesFilterTests(TestCase):
     def test_bad_input_never_errors(self):
         for query in ['?min_price=abc', '?max_price=1e999', '?days=-5', '?days=x', '?page=abc', '?page=999', '?page=0',
                       '?category=Nope', '?sort=hack', '?search=' + 'a' * 500, "?search='%3Bdrop%20table", '?location=%00']:
-            self.assertEqual(self.client.get('/en/packages/' + query).status_code, 200, query)
+            self.assertEqual(self.client.get('/packages/' + query).status_code, 200, query)
 
     def test_paging_keeps_filters_and_never_repeats(self):
         page1 = self.names('?category=East+Africa+Tours&sort=price_asc')
         page2 = self.names('?category=East+Africa+Tours&sort=price_asc&page=2')
         self.assertEqual(len(page1), 9)
         self.assertFalse(set(page1) & set(page2))
-        html = self.client.get('/en/packages/?category=East+Africa+Tours&sort=price_asc').content.decode()
+        html = self.client.get('/packages/?category=East+Africa+Tours&sort=price_asc').content.decode()
         self.assertIn('category=East+Africa+Tours&amp;sort=price_asc&page=2', html)
 
     def test_filter_button_is_the_strong_one_and_chips_show(self):
-        html = self.client.get('/en/packages/?category=Cruises').content.decode()
+        html = self.client.get('/packages/?category=Cruises').content.decode()
         self.assertLess(html.index('pk-btn pk-btn-main'), html.index('pk-btn pk-btn-quiet'))
         self.assertIn('class="pk-tag"', html)
-        self.assertNotIn('pk-btn-quiet', self.client.get('/en/packages/').content.decode())    # nothing to reset yet
+        self.assertNotIn('pk-btn-quiet', self.client.get('/packages/').content.decode())    # nothing to reset yet
 
 
 class UiPagesTests(TestCase):
     """The upgraded list/info pages render and keep their key features."""
 
     def test_faq_is_an_accordion_with_search(self):
-        html = self.client.get('/en/faq/').content.decode()
+        html = self.client.get('/faq/').content.decode()
         self.assertEqual(html.count('class="faq-item"'), 6)
         self.assertIn('id="faqSearch"', html)
 
     def test_cta_band_shows_on_content_pages_only(self):
-        self.assertIn('class="cta-strip"', self.client.get('/en/services/').content.decode())
-        for url in ('/en/', '/en/packages/', '/en/contact/', '/en/faq/', '/en/privacy-policy/'):
+        self.assertIn('class="cta-strip"', self.client.get('/services/').content.decode())
+        for url in ('/', '/packages/', '/contact/', '/faq/', '/privacy-policy/'):
             self.assertNotIn('class="cta-strip"', self.client.get(url).content.decode(), url)
 
     def test_contact_has_quick_cards_and_trek_pages_use_cards(self):
-        self.assertIn('tel:+254759379600', self.client.get('/en/contact/').content.decode())
-        for url in ('/en/trekking/Mt-Kenya/', '/en/trekking/Mt-Meru/', '/en/hotels/', '/en/hotels/?page=99'):
+        self.assertIn('tel:+254759379600', self.client.get('/contact/').content.decode())
+        for url in ('/trekking/Mt-Kenya/', '/trekking/Mt-Meru/', '/hotels/', '/hotels/?page=99'):
             self.assertEqual(self.client.get(url).status_code, 200, url)
 
     def test_pages_never_ship_the_old_carousel_for_treks(self):
-        self.assertNotIn('packages-carousel', self.client.get('/en/trekking/Mt-Kenya/').content.decode())
+        self.assertNotIn('packages-carousel', self.client.get('/trekking/Mt-Kenya/').content.decode())
 
 
 from django.utils import translation
@@ -691,7 +691,7 @@ class PackageGalleryTests(TestCase):
                 pkg = AwesomePackages.objects.create(name='Gallery Trip', location='Kenya', days=3, price=100, persons=2,
                                                      description='<p>x</p>', category='East Africa Tours')
             pkg.image.save('main.jpg', jpg('main.jpg'))
-            url = f'/en/packages/{pkg.slug}/'
+            url = f'/packages/{pkg.slug}/'
             html = self.client.get(url).content.decode()
             self.assertIn('id="pgMain"', html)
             self.assertNotIn('pg-strip', html)
@@ -714,7 +714,7 @@ class LeadBotTests(TestCase):
                 'form_ts': ts if ts is not None else lead_token()}
         data.update(over)
         with mock.patch.object(a, 'MIN_FILL_SECONDS', 0):
-            return self.client.post('/en/lead/', data)
+            return self.client.post('/lead/', data)
 
     def test_real_lead_is_saved(self):
         from ClientRequests.models import QuickLead
@@ -743,15 +743,15 @@ class ServicePagesTests(TestCase):
         with translation.override('en'):
             hotel = Services.objects.create(name='Hotel Accommodation', description='Comfort and luxury stays.', icon='fa fa-hotel')
             visa = Services.objects.create(name='Visa Processing Services', description='We guide your visa application.', icon='fa fa-passport')
-        home = self.client.get('/en/').content.decode()
-        self.assertIn('href="/en/hotels/" class="stretched-link"', home)       # has its own page already
-        self.assertIn(f'/en/services/{visa.pk}/', home)                         # no page of its own: generic one
-        page = self.client.get(f'/en/services/{hotel.pk}/').content.decode()
+        home = self.client.get('/').content.decode()
+        self.assertIn('href="/hotels/" class="stretched-link"', home)       # has its own page already
+        self.assertIn(f'/services/{visa.pk}/', home)                         # no page of its own: generic one
+        page = self.client.get(f'/services/{hotel.pk}/').content.decode()
         self.assertIn('Hotel Accommodation', page)
         self.assertIn('Comfort and luxury stays.', page)
-        self.assertIn('/en/hotels/', page)                       # hotels also get a deeper link
+        self.assertIn('/hotels/', page)                       # hotels also get a deeper link
         self.assertIn('Visa Processing Services', page)          # sidebar lists the other services
-        self.assertEqual(self.client.get('/en/services/999999/').status_code, 404)
+        self.assertEqual(self.client.get('/services/999999/').status_code, 404)
 
 
 class PackagesApiTests(TestCase):
@@ -792,7 +792,7 @@ class PackagesApiTests(TestCase):
         self.assertEqual(sorted(days), [1, 2])
         self.assertEqual(days[1].meals, 'Half Board')
         self.assertEqual(days[1].description, 'old text')               # untouched field kept
-        html = self.client.get(f'/en/packages/{p.slug}/').content.decode()
+        html = self.client.get(f'/packages/{p.slug}/').content.decode()
         self.assertIn('<title>Great Safari | Day Safaris', html)
         self.assertIn('content="Book it."', html)
 
@@ -820,11 +820,11 @@ class GuidesTests(TestCase):
                                           bio='<p>Twelve years in the Mara.</p>', specializations='Big Cats, Birding',
                                           languages='English, Swahili', years_experience=12, user=self.owner)
             Guide.objects.create(name='Hidden Guide', role='Driver', is_active=False)
-        self.url = f'/en/guides/{self.g.slug}/'
+        self.url = f'/guides/{self.g.slug}/'
 
     def test_guides_on_about_page_with_their_own_profile_pages(self):
         self.assertEqual(self.g.slug, 'daniel-kiprop')
-        about = self.client.get('/en/about/').content.decode()
+        about = self.client.get('/about/').content.decode()
         self.assertIn('Meet Our Travel Consultants', about)
         self.assertIn(self.url, about)
         self.assertNotIn('Hidden Guide', about)
@@ -834,19 +834,19 @@ class GuidesTests(TestCase):
         self.assertIn('"@type":"Person"', page)
         self.assertNotIn('Subscribe for Safari Updates', page)          # standalone page: no site header/footer
         self.assertIn('Powered by', page)
-        self.assertGreaterEqual(page.count('href="/en/"'), 3)            # logo, header link and footer lead back
+        self.assertGreaterEqual(page.count('href="/"'), 3)            # logo, header link and footer lead back
         self.assertIn('id="leadForm"', page)                             # lead form + QR card for everyone
         self.assertIn('id="qrCard"', page)
         self.assertIn('id="packages"', page)
         self.assertNotIn('editToggle', page)                             # ...but no editing or analytics for visitors
         self.assertNotIn('/analytics/', page)
-        self.assertEqual(self.client.get('/en/guides/hidden-guide/').status_code, 404)
+        self.assertEqual(self.client.get('/guides/hidden-guide/').status_code, 404)
         self.assertIn(self.url, self.client.get('/sitemap.xml').content.decode())
 
     def test_about_page_without_guides_has_no_guides_section(self):
         from Home.models import Guide
         Guide.objects.all().delete()
-        self.assertNotIn('Meet Our Travel Consultants', self.client.get('/en/about/').content.decode())
+        self.assertNotIn('Meet Our Travel Consultants', self.client.get('/about/').content.decode())
 
     def test_new_guide_gets_comprehensive_defaults(self):
         from Home.models import Guide
@@ -856,7 +856,7 @@ class GuidesTests(TestCase):
         self.assertGreaterEqual(len(g.specialization_list), 4)
         self.assertGreaterEqual(len(g.language_list), 2)
         self.assertGreaterEqual(len(g.park_list), 4)
-        page = self.client.get(f'/en/guides/{g.slug}/').content.decode()
+        page = self.client.get(f'/guides/{g.slug}/').content.decode()
         self.assertIn('Professional Safari Guide', page)
         self.assertIn('Birdwatching', page)
 
@@ -952,7 +952,7 @@ class GuidesTests(TestCase):
             self.g.photo.delete(save=True)                                        # no photo: still a branded card
             r = self.client.get(f'{self.url}og.jpg')
             self.assertEqual(Image.open(BytesIO(b''.join(r.streaming_content))).size, (1200, 630))
-            self.assertEqual(self.client.get('/en/guides/hidden-guide/og.jpg').status_code, 404)
+            self.assertEqual(self.client.get('/guides/hidden-guide/og.jpg').status_code, 404)
 
     def test_guide_page_shows_matching_packages_first(self):
         from Places.models import AwesomePackages
@@ -986,8 +986,8 @@ class AuthPagesTests(TestCase):
         bad = self.client.post(reverse('login'), {'username': 'amina', 'password': 'nope'})
         self.assertEqual(bad.status_code, 200)
         self.assertIn('Invalid username or password', bad.content.decode())
-        ok = self.client.post(reverse('login'), {'username': 'amina', 'password': 'Str0ng!Passw0rd', 'next': '/en/about/'})
-        self.assertRedirects(ok, '/en/about/', fetch_redirect_response=False)
+        ok = self.client.post(reverse('login'), {'username': 'amina', 'password': 'Str0ng!Passw0rd', 'next': '/about/'})
+        self.assertRedirects(ok, '/about/', fetch_redirect_response=False)
         self.client.logout()
         evil = self.client.post(reverse('login'), {'username': 'amina', 'password': 'Str0ng!Passw0rd', 'next': 'https://evil.example/'})
         self.assertNotIn('evil.example', evil['Location'])                                  # open redirects are refused
@@ -1090,7 +1090,7 @@ class AboutImagesApiTests(TestCase):
         with tempfile.TemporaryDirectory() as tmp, override_settings(MEDIA_ROOT=tmp):
             self.assertEqual(post('?dry_run=1').json()['status'], 'would_create'); self.assertEqual(AboutImage.objects.count(), 0)
             self.assertEqual(post().status_code, 201); self.assertEqual(post().status_code, 201)
-            html = self.client.get('/en/').content.decode()
+            html = self.client.get('/').content.decode()
             self.assertIn('id="aboutRot"', html); self.assertEqual(html.count('Team at the stand'), 2)
 
 
@@ -1141,19 +1141,19 @@ class BotTrapTests(TestCase):
     def test_honeypot_popup_is_trapped_and_blacklisting_blocks_every_form(self):
         from ClientRequests.antispam import lead_token
         from ClientRequests.models import BotAttempt, BlockedIP
-        r = self.client.post('/en/lead/', {'name': 'Bot Bot', 'phone': '+254712345678', 'website': 'spam.com'}, REMOTE_ADDR='6.6.6.6')
+        r = self.client.post('/lead/', {'name': 'Bot Bot', 'phone': '+254712345678', 'website': 'spam.com'}, REMOTE_ADDR='6.6.6.6')
         self.assertTrue(r.json()['success'])
         t = BotAttempt.objects.get(ip='6.6.6.6'); self.assertEqual((t.form, t.reasons), ('popup', 'honeypot'))
         # ticking the checkbox blocks the address everywhere
         t.blacklist = True; t.save()
         self.assertTrue(BlockedIP.objects.get(ip='6.6.6.6').is_active)
-        blocked = self.client.post('/en/lead/', {'name': 'Real Person', 'phone': '+254712345678'}, REMOTE_ADDR='6.6.6.6')
+        blocked = self.client.post('/lead/', {'name': 'Real Person', 'phone': '+254712345678'}, REMOTE_ADDR='6.6.6.6')
         self.assertEqual(blocked.status_code, 429)
-        self.assertEqual(self.client.post('/en/contact/', {'name': 'a'}, REMOTE_ADDR='6.6.6.6').status_code, 429)
+        self.assertEqual(self.client.post('/contact/', {'name': 'a'}, REMOTE_ADDR='6.6.6.6').status_code, 429)
         # unticking lets them back in
         t.refresh_from_db(); t.blacklist = False; t.save()
         self.assertFalse(BlockedIP.objects.get(ip='6.6.6.6').is_active)
-        self.assertNotEqual(self.client.post('/en/lead/', {'name': 'Real Person', 'phone': '+254712345678'}, REMOTE_ADDR='6.6.6.6').status_code, 429)
+        self.assertNotEqual(self.client.post('/lead/', {'name': 'Real Person', 'phone': '+254712345678'}, REMOTE_ADDR='6.6.6.6').status_code, 429)
 
     def test_repeats_only_bump_a_counter(self):
         from ClientRequests.models import BotAttempt
@@ -1179,7 +1179,7 @@ class SpamNeverStoredTests(TestCase):
         data = {'name': 'Grace Wanjiru', 'email': 'grace@gmail.com', 'subject': 'Hello', 'form_ts': ts,
                 'message': 'Photos for my escort application are uploaded, let me know if the quality is good'}
         with mock.patch('EmailSetup.utils.notify_staff_of_lead'), mock.patch('EmailSetup.utils.forward_to_crm') as crm:
-            r = self.client.post('/en/contact/', data, REMOTE_ADDR='8.8.8.8')
+            r = self.client.post('/contact/', data, REMOTE_ADDR='8.8.8.8')
             crm.assert_not_called()
         self.assertEqual(r.status_code, 400)
         self.assertEqual(Contact.objects.count(), 0)                  # never stored
@@ -1194,7 +1194,7 @@ class SpamNeverStoredTests(TestCase):
         data = {'name': 'Amani Otieno', 'email': 'amani@gmail.com', 'subject': 'Amboseli in March', 'form_ts': ts,
                 'message': 'We are two adults and would like a three day Amboseli safari. What are the options?'}
         with mock.patch('EmailSetup.utils.notify_staff_of_lead'), mock.patch('EmailSetup.utils.forward_to_crm') as crm:
-            self.client.post('/en/contact/', data, REMOTE_ADDR='9.9.9.9')
+            self.client.post('/contact/', data, REMOTE_ADDR='9.9.9.9')
             self.assertEqual(crm.call_count, 1)
         self.assertEqual(Contact.objects.count(), 1)
 
@@ -1205,10 +1205,10 @@ class ChristmasModeTests(TestCase):
         from EmailSetup.models import CompanyProfile
         cache.clear()
         p = CompanyProfile.objects.create(pk=1)
-        self.assertNotContains(self.client.get('/en/', secure=True), 'class="xmas"')
+        self.assertNotContains(self.client.get('/', secure=True), 'class="xmas"')
         p.christmas_mode = True
         p.save()
-        self.assertContains(self.client.get('/en/', secure=True), 'class="xmas"')
+        self.assertContains(self.client.get('/', secure=True), 'class="xmas"')
 
 
 class TestimonialsApiTests(TestCase):
@@ -1266,7 +1266,7 @@ class BookingBotPatternTests(TestCase):
 
 class SocialsPageTests(TestCase):
     def test_socials_page_lists_every_account(self):
-        r = self.client.get('/en/socials/', secure=True)
+        r = self.client.get('/socials/', secure=True)
         self.assertEqual(r.status_code, 200)
         for needle in ('instagram.com/day_safaris', 'facebook.com/profile.php?id=1481097984', 'tiktok.com/@daysafarisadventures', 'x.com/dayssafaris', 'wa.me/254759379600', 'g.page/r/'):
             self.assertContains(r, needle)

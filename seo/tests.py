@@ -30,7 +30,7 @@ class SeoEndpointTests(TestCase):
         self.assertEqual(r.status_code, 200)
         xml = r.content.decode()
         self.assertIn('<urlset', xml)
-        self.assertIn('https://daysafarisadventures.co.ke/en/', xml)
+        self.assertIn('https://daysafarisadventures.co.ke/', xml)
         self.assertNotIn('/accounts/', xml)
 
     def test_llms_txt_follows_the_standard_layout(self):
@@ -41,15 +41,15 @@ class SeoEndpointTests(TestCase):
         self.assertTrue(body.startswith('# Day Safaris Adventures'))
         self.assertIn('\n> ', body)
         self.assertIn('## Key pages', body)
-        self.assertRegex(body, r'- \[Home\]\(https://daysafarisadventures\.co\.ke/en/\)')
+        self.assertRegex(body, r'- \[Home\]\(https://daysafarisadventures\.co\.ke/\)')
 
     def test_canonical_drops_tracking_parameters_but_keeps_page(self):
-        h = self.get('/en/faq/?utm_source=x&fbclid=1&gclid=2&page=2').content.decode()
-        self.assertIn('<link rel="canonical" href="https://daysafarisadventures.co.ke/en/faq/?page=2">', h)
-        self.assertIn('property="og:url" content="https://daysafarisadventures.co.ke/en/faq/?page=2"', h)
+        h = self.get('/faq/?utm_source=x&fbclid=1&gclid=2&page=2').content.decode()
+        self.assertIn('<link rel="canonical" href="https://daysafarisadventures.co.ke/faq/?page=2">', h)
+        self.assertIn('property="og:url" content="https://daysafarisadventures.co.ke/faq/?page=2"', h)
 
     def test_open_graph_and_twitter_tags_are_complete(self):
-        h = self.get('/en/').content.decode()
+        h = self.get('/').content.decode()
         for needle in ('og:site_name', 'og:type', 'og:title', 'og:description', 'og:url', 'og:image"', 'og:image:width" content="1200"',
                        'og:image:height" content="630"', 'og:image:alt', 'og:locale" content="en_US"', 'twitter:card" content="summary_large_image"',
                        'twitter:title', 'twitter:description', 'twitter:image'):
@@ -57,8 +57,8 @@ class SeoEndpointTests(TestCase):
         self.assertIn('max-image-preview:large', h)
 
     def test_json_ld_organization_everywhere_website_only_on_home(self):
-        home = self.get('/en/').content.decode()
-        inner = self.get('/en/faq/').content.decode()
+        home = self.get('/').content.decode()
+        inner = self.get('/faq/').content.decode()
         self.assertIn('"@type":"TravelAgency"', home)
         self.assertIn('"@type":"WebSite"', home)
         self.assertNotIn('"@type":"WebSite"', inner)
@@ -67,19 +67,19 @@ class SeoEndpointTests(TestCase):
         self.assertIn('tiktok.com', home)      # sameAs comes from settings
 
     def test_private_paths_get_noindex_header(self):
-        self.assertEqual(self.get('/en/admin/login/')['X-Robots-Tag'], 'noindex, nofollow')
-        self.assertNotIn('X-Robots-Tag', self.get('/en/'))
+        self.assertEqual(self.get('/admin/login/')['X-Robots-Tag'], 'noindex, nofollow')
+        self.assertNotIn('X-Robots-Tag', self.get('/'))
 
     def test_uppercase_duplicates_redirect_but_real_mixed_case_routes_work(self):
-        r = self.get('/EN/BLOG/')
+        r = self.get('/Blog/')
         self.assertEqual(r.status_code, 301)
-        self.assertEqual(r['Location'], '/en/blog/')
-        self.assertEqual(self.get('/en/trekking/Mt-Kenya/').status_code, 200)
+        self.assertEqual(r['Location'], '/blog/')
+        self.assertEqual(self.get('/trekking/Mt-Kenya/').status_code, 200)
 
     def test_www_redirects_to_the_one_canonical_host(self):
-        r = self.client.get('/en/faq/?page=2', secure=True, HTTP_HOST='www.daysafarisadventures.co.ke')
+        r = self.client.get('/faq/?page=2', secure=True, HTTP_HOST='www.daysafarisadventures.co.ke')
         self.assertEqual(r.status_code, 301)
-        self.assertEqual(r['Location'], 'https://daysafarisadventures.co.ke/en/faq/?page=2')
+        self.assertEqual(r['Location'], 'https://daysafarisadventures.co.ke/faq/?page=2')
 
 
 class SeoHelperTests(TestCase):
@@ -113,10 +113,10 @@ class IndexNowTests(TestCase):
     def test_ping_posts_every_language_url_and_never_raises(self):
         with override_settings(INDEXNOW_KEY='abc12345'):
             with mock.patch('seo.signals.urllib.request.urlopen') as op:
-                signals.ping(['https://daysafarisadventures.co.ke/en/blog/x/'])
+                signals.ping(['https://daysafarisadventures.co.ke/blog/x/'])
                 self.assertEqual(op.call_count, 1)
             with mock.patch('seo.signals.urllib.request.urlopen', side_effect=OSError('down')):
-                signals.ping(['https://daysafarisadventures.co.ke/en/blog/x/'])     # swallowed
+                signals.ping(['https://daysafarisadventures.co.ke/blog/x/'])     # swallowed
         with override_settings(INDEXNOW_KEY=''):
             with mock.patch('seo.signals.urllib.request.urlopen') as op:
                 signals.ping(['https://x'])
@@ -125,7 +125,7 @@ class IndexNowTests(TestCase):
 
 class SiteVerificationTests(TestCase):
     def test_bing_verification_meta_tag_is_on_the_home_page(self):
-        h = self.client.get('/en/', secure=True).content.decode()
+        h = self.client.get('/', secure=True).content.decode()
         self.assertIn('<meta name="msvalidate.01" content="FB67A03642BB6A7E28C25C3C010798EF">', h)
 
 
@@ -138,7 +138,7 @@ class SecurityHardeningTests(TestCase):
     def test_login_is_throttled(self):
         from django.core.cache import cache
         cache.clear()
-        codes = [self.client.post('/en/admin/login/', {'username': 'x', 'password': 'y'}).status_code for _ in range(10)]
+        codes = [self.client.post('/admin/login/', {'username': 'x', 'password': 'y'}).status_code for _ in range(10)]
         self.assertEqual(codes[-1], 429)
         self.assertNotIn(429, codes[:8])
         cache.clear()

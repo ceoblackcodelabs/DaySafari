@@ -265,3 +265,14 @@ input,select,textarea{transition:border-color .18s,box-shadow .18s,transform .18
 .destination-menu{box-shadow:var(--lift-3)}
 @media (hover:none){.trip-card:hover,.card:hover,.quote:hover,.panel:hover,.story-large:hover,.button:hover{transform:none}}
 @media (prefers-reduced-motion:reduce){.button,.trip-card,.card,.quote,.panel,.related a,.story-large,.whatsapp-widget{transition:none!important;transform:none!important}}
+/* ===== language list: scrolls, but never shows a scroll bar ===== */
+.gt-dd{position:relative;display:inline-block}
+.gt-dd-btn{height:26px;min-width:110px;max-width:160px;padding:2px 24px 2px 9px;background:#163e34;color:#e6dfc8;border:1px solid #355246;border-radius:5px;font-size:11px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;transition:background .2s,box-shadow .2s}
+.gt-dd-btn:after{content:"";position:absolute;right:9px;top:50%;width:5px;height:5px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-70%) rotate(45deg)}
+.gt-dd-btn:hover{background:#1d4c40}.gt-dd-btn[aria-expanded=true]{box-shadow:0 0 0 3px #e8b56d55}
+.gt-dd-list{position:absolute;z-index:120;top:calc(100% + 6px);left:0;min-width:100%;width:max-content;max-height:min(320px,60vh);overflow-y:auto;margin:0;padding:6px;list-style:none;background:#fffdf8;color:var(--ink);border:1px solid #e3e4d9;border-radius:10px;box-shadow:0 4px 8px #0b221a14,0 22px 48px #0b221a38;scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior:contain}
+.gt-dd-list::-webkit-scrollbar{display:none;width:0;height:0}
+.gt-dd-list[hidden]{display:none}
+.gt-dd-list li{padding:8px 12px;font-size:13px;line-height:1.3;border-radius:6px;cursor:pointer;white-space:nowrap}
+.gt-dd-list li:hover,.gt-dd-list li:focus{background:#eef2ea;outline:0}.gt-dd-list li[aria-selected=true]{background:#e6efe2;font-weight:700}
+.gt-dd-wide{display:block;margin:6px 0 14px}.gt-dd-wide .gt-dd-btn{width:100%;max-width:none;height:42px;background:#fff;color:var(--ink);border:1px solid var(--line);font-size:14px;padding:0 34px 0 12px}.gt-dd-wide .gt-dd-list{width:100%}

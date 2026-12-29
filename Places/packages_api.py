@@ -37,7 +37,7 @@ def day_json(i):
 def serialise(p, request, full=False):
     data = {'id': p.pk, 'slug': p.slug, 'name': p.name, 'category': p.category, 'location': p.location, 'days': p.days,
             'seo_title': p.seo_title, 'seo_description': p.seo_description, 'description_length': len(p.description or ''),
-            'itinerary_days': p.itineraries.count(), 'page': request.build_absolute_uri(f'/en/packages/{p.slug}/')}
+            'itinerary_days': p.itineraries.count(), 'page': request.build_absolute_uri(f'/packages/{p.slug}/')}
     if full:
         data['description'] = p.description
         data['itineraries'] = [day_json(i) for i in p.itineraries.all()]

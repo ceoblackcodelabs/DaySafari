@@ -51,7 +51,7 @@ def serialise(offer, request):
         'end_date': offer.end_date.isoformat() if offer.end_date else None, 'order': offer.order,
         'whatsapp_message': offer.whatsapp_message, 'whatsapp_url': offer.whatsapp_url,
         'image_url': request.build_absolute_uri(offer.image.url) if offer.image else None,
-        'page': request.build_absolute_uri('/en/') + '#offers',
+        'page': request.build_absolute_uri('/') + '#offers',
     }
 
 

@@ -64,7 +64,7 @@ class RobotsHeaderMiddleware:
 
 
 class LegacyLanguageRedirectMiddleware:
-    """The site is one English site translated by Google Translate in the browser, so the old /fr/ /sw/ /es/ /de/ /it/
+    """The site is one English site at plain addresses (no /en/ prefix); the old /en/ /fr/ /sw/ /es/ /de/ /it/ variants 301 to the bare address. The site is one English site translated by Google Translate in the browser, so the old /fr/ /sw/ /es/ /de/ /it/
     address variants redirect to the English page (301) and search engines keep one version of every page."""
 
     def __init__(self, get_response):
@@ -72,9 +72,9 @@ class LegacyLanguageRedirectMiddleware:
 
     def __call__(self, request):
         path = request.path_info
-        if request.method in ('GET', 'HEAD') and len(path) >= 4 and path[0] == '/' and path[3:4] == '/' and path[1:3].lower() in ('fr', 'sw', 'es', 'de', 'it'):
+        if request.method in ('GET', 'HEAD') and len(path) >= 3 and path[0] == '/' and path[3:4] in ('/', '') and path[1:3].lower() in ('en', 'fr', 'sw', 'es', 'de', 'it'):
             qs = request.META.get('QUERY_STRING')
-            return HttpResponsePermanentRedirect('/en' + path[3:] + (f'?{qs}' if qs else ''))
+            return HttpResponsePermanentRedirect((path[3:] or '/') + (f'?{qs}' if qs else ''))
         return self.get_response(request)
 
 

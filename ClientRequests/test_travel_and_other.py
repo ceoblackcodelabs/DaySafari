@@ -54,21 +54,21 @@ class TravelAndOtherTests(TestCase):
         mock.patch.object(antispam, 'MIN_FILL_SECONDS', 0).start()
         self.addCleanup(mock.patch.stopall)
         with mock.patch('EmailSetup.utils.notify_staff_of_lead'), mock.patch('EmailSetup.utils.forward_to_crm'):
-            r = self.client.post('/en/lead/', {'name': 'Amani Otieno', 'email': 'amani@gmail.com', 'service': 'airport_transfers',
+            r = self.client.post('/lead/', {'name': 'Amani Otieno', 'email': 'amani@gmail.com', 'service': 'airport_transfers',
                                                'q_airport': '__other__', 'q_airport_other': 'Mombasa Moi International',
                                                'travel_date': self.future, 'form_ts': antispam.lead_token()}, REMOTE_ADDR='7.7.7.7')
         self.assertEqual(r.status_code, 200, r.content)
         lead = QuickLead.objects.get()
         self.assertEqual(lead.travel_date.isoformat(), self.future)
         self.assertIn('Mombasa Moi International', lead.message)
-        bad = self.client.post('/en/lead/', {'name': 'Amani Otieno', 'email': 'amani@gmail.com', 'travel_date': '2019-01-01',
+        bad = self.client.post('/lead/', {'name': 'Amani Otieno', 'email': 'amani@gmail.com', 'travel_date': '2019-01-01',
                                              'form_ts': antispam.lead_token()}, REMOTE_ADDR='7.7.7.8')
         self.assertEqual(bad.status_code, 400)
 
     def test_pages_render_the_new_fields(self):
-        h = self.client.get('/en/contact/', secure=True).content.decode()
+        h = self.client.get('/contact/', secure=True).content.decode()
         self.assertIn('name="travel_date"', h)
-        b = self.client.get('/en/booking/', secure=True).content.decode() if self.client.get('/en/booking/', secure=True).status_code == 200 else ''
+        b = self.client.get('/booking/', secure=True).content.decode() if self.client.get('/booking/', secure=True).status_code == 200 else ''
         if b:
             self.assertIn('data-allow-other', b)
             self.assertIn('name="destination_other"', b)

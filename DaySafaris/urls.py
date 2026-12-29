@@ -55,6 +55,7 @@ urlpatterns += i18n_patterns(
     path('', include('ClientRequests.urls')),
     path('', include("Hotels.urls")),
     *safaris_urls,
+    prefix_default_language=False,
 )
 
 # NOTE: django.conf.urls.static.static() is NOT used for MEDIA_URL. It has

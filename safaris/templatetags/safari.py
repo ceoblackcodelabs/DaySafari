@@ -127,11 +127,8 @@ def card_img(name):
 
 @register.filter
 def lp(path):
-    """Prefix a site path with the active language code (the site uses /en/..., /sw/... URLs)."""
-    from django.utils.translation import get_language
-    if not path or path.startswith(('http', '#')):
-        return path
-    return f'/{get_language() or "en"}{path}'
+    """Site paths have no language prefix (one English site, translated in the browser)."""
+    return path
 
 
 @register.inclusion_tag('safaris/partials/form.html', takes_context=True)

@@ -247,7 +247,7 @@ def serialise(blog, request, detail=False):
         'category': blog.category.slug if blog.category_id else None,
         'published': blog.published_date.isoformat() if blog.published_date else None,
         'image_url': request.build_absolute_uri(blog.image.url) if blog.image else None,
-        'url': request.build_absolute_uri(f'/en/blog/{blog.slug}/'),
+        'url': request.build_absolute_uri(f'/blog/{blog.slug}/'),
         'words': len(strip_tags(blog.content or '').split()),
     }
     if detail:

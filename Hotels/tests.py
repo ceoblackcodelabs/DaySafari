@@ -459,7 +459,7 @@ class OffersApiTests(TestCase):
 
     def test_homepage_shows_api_created_offer(self):
         self.create(title='Zanzibar Escape')
-        self.assertContains(self.client.get('/en/'), 'Zanzibar Escape')
+        self.assertContains(self.client.get('/'), 'Zanzibar Escape')
 
 
 @override_settings(CACHES=LOCMEM, ALLOWED_HOSTS=['*'])
@@ -508,7 +508,7 @@ class BlogsApiTests(TestCase):
         self.assertIn('Elephants, Amboseli', blog.content)
         self.assertNotIn('[[image', blog.content)
         self.assertTrue(blog.image.name.endswith('.png'))
-        page = self.client.get(f'/en/blog/{blog.slug}/')
+        page = self.client.get(f'/blog/{blog.slug}/')
         self.assertContains(page, 'Best Time to Visit Amboseli')
         self.assertEqual(self.create().status_code, 409)               # same title: no duplicate
 
