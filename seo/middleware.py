@@ -76,3 +76,29 @@ class LegacyLanguageRedirectMiddleware:
             qs = request.META.get('QUERY_STRING')
             return HttpResponsePermanentRedirect('/en' + path[3:] + (f'?{qs}' if qs else ''))
         return self.get_response(request)
+
+
+class SecurityHeadersMiddleware:
+    """Extra browser protections that cannot break pages: no framing by other sites, no plugins, forms only to
+    this site, a locked-down base URL, and unused powerful browser features switched off."""
+
+    CSP = "frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+    PERMISSIONS = 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()'
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.method == 'POST' and request.path.rstrip('/').endswith(('/admin/login', '/accounts/login')):
+            from django.http import HttpResponse
+            from ClientRequests.antispam import get_client_ip, hit_rate_limit
+            # password guessing: at most 8 sign-in attempts per 5 minutes and 30 per hour from one address
+            wait = hit_rate_limit(get_client_ip(request), 'login', ((8, 300), (30, 3600)))
+            if wait:
+                return HttpResponse('Too many sign-in attempts. Please wait a few minutes and try again.', status=429,
+                                    headers={'Retry-After': str(wait)})
+        response = self.get_response(request)
+        response.headers.setdefault('Content-Security-Policy', self.CSP)
+        response.headers.setdefault('Permissions-Policy', self.PERMISSIONS)
+        response.headers.setdefault('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
+        return response

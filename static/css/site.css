@@ -241,3 +241,27 @@ body{top:0!important}.goog-te-banner-frame,.skiptranslate>iframe,#goog-gt-tt,.go
 .giraffe-walk{position:absolute;inset:0}
 .giraffe-caption{position:relative;z-index:1;text-align:center;padding:64px 24px 0;pointer-events:none}.giraffe-caption h2{font-size:clamp(30px,4vw,48px);margin-top:10px}
 @media(max-width:900px){.giraffe-layer{display:none}}
+
+/* ===== floating look: soft layered shadows, hover lift, press feedback (transform/shadow only, so it stays smooth) ===== */
+:root{--lift-1:0 1px 2px #0b221a14,0 6px 14px #0b221a14;--lift-2:0 2px 4px #0b221a14,0 14px 30px #0b221a24;--lift-3:0 4px 8px #0b221a14,0 24px 48px #0b221a30}
+.button,.header-cta,.trip-filters button,.text-link{transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s,background .2s,color .2s}
+.primary,.header-cta,.light,.submit{box-shadow:var(--lift-1);background-image:linear-gradient(180deg,#ffffff1f,#ffffff00 55%)}
+.button:hover{transform:translateY(-3px);box-shadow:var(--lift-2)}
+.button:active,.trip-filters button:active{transform:translateY(0) scale(.97);box-shadow:0 1px 2px #0b221a22;transition-duration:.08s}
+.button.ghost:hover{box-shadow:var(--lift-1)}
+.trip-filters button{box-shadow:0 1px 2px #0b221a10}.trip-filters button:hover{transform:translateY(-2px);box-shadow:var(--lift-1)}
+.trip-filters button.selected{box-shadow:var(--lift-2)}
+.trip-card,.card,.google-review-card,.quote,.panel,.related a,.process-grid>div,.stat-row>div,.highlights-grid article,.story-large,.faq-list details{transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s,border-color .28s}
+.trip-card,.card,.quote,.panel{box-shadow:var(--lift-1)}
+.trip-card:hover,.card:hover,.quote:hover,.panel:hover{transform:translateY(-6px);box-shadow:var(--lift-3);border-color:#d3d9c8}
+.related a{box-shadow:var(--lift-1);background:var(--paper)}.related a:hover{transform:translateY(-4px);box-shadow:var(--lift-2)}
+.story-large{box-shadow:var(--lift-2)}.story-large:hover{transform:translateY(-5px);box-shadow:var(--lift-3)}
+.enquiry-card,.form-card{box-shadow:0 2px 6px #06140e1a,0 28px 60px #06140e38}
+.google-review-card:hover{transform:translateY(-4px);box-shadow:var(--lift-2)}
+.photo-arrow,.trip-bottom>a{transition:transform .22s,box-shadow .22s,background .2s}.trip-card:hover .photo-arrow{transform:translate(2px,-2px);box-shadow:var(--lift-2)}.trip-bottom>a:hover{background:var(--forest);color:#fff;transform:scale(1.1);box-shadow:var(--lift-1)}
+input,select,textarea{transition:border-color .18s,box-shadow .18s,transform .18s}input:focus,select:focus,textarea:focus{box-shadow:0 0 0 4px #48756524,var(--lift-1);border-color:#487565;outline:0}
+.whatsapp-widget{transition:transform .22s,box-shadow .22s,background .2s;box-shadow:var(--lift-2)}.whatsapp-widget:hover{transform:translateY(-3px) scale(1.02);box-shadow:var(--lift-3)}
+.site-header{box-shadow:0 2px 14px #0b221a14}
+.destination-menu{box-shadow:var(--lift-3)}
+@media (hover:none){.trip-card:hover,.card:hover,.quote:hover,.panel:hover,.story-large:hover,.button:hover{transform:none}}
+@media (prefers-reduced-motion:reduce){.button,.trip-card,.card,.quote,.panel,.related a,.story-large,.whatsapp-widget{transition:none!important;transform:none!important}}

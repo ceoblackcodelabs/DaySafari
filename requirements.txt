@@ -1,9 +1,9 @@
 # Runtime dependencies (the whole site needs only these; everything else is pulled in automatically).
 # Install:  pip install -r requirements.txt
-Django==5.2.17
+Django==5.2.20
 django-ckeditor-5==0.2.18
 django-modeltranslation==0.20.6
-pillow==11.3.0
+pillow==13.0.0
 python-decouple==3.8
 sib-api-v3-sdk==7.6.0
 whitenoise==6.12.0

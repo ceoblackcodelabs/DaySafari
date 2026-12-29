@@ -127,3 +127,26 @@ class SiteVerificationTests(TestCase):
     def test_bing_verification_meta_tag_is_on_the_home_page(self):
         h = self.client.get('/en/', secure=True).content.decode()
         self.assertIn('<meta name="msvalidate.01" content="FB67A03642BB6A7E28C25C3C010798EF">', h)
+
+
+class SecurityHardeningTests(TestCase):
+    def test_headers_present(self):
+        r = self.client.get('/robots.txt')
+        self.assertIn("frame-ancestors 'self'", r['Content-Security-Policy'])
+        self.assertIn('camera=()', r['Permissions-Policy'])
+
+    def test_login_is_throttled(self):
+        from django.core.cache import cache
+        cache.clear()
+        codes = [self.client.post('/en/admin/login/', {'username': 'x', 'password': 'y'}).status_code for _ in range(10)]
+        self.assertEqual(codes[-1], 429)
+        self.assertNotIn(429, codes[:8])
+        cache.clear()
+
+    def test_bad_schema_markup_cannot_break_out(self):
+        from django.template import Context, Template
+        from types import SimpleNamespace as NS
+        blog = NS(schema_markup='{"a":"</script><script>alert(1)</script>"}')
+        out = Template('{% load seo_extras %}{% article_jsonld blog %}').render(Context({'blog': blog}))
+        self.assertEqual(out.count('<script'), 1)
+        self.assertEqual(out.count('</script>'), 1)

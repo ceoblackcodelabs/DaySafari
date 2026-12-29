@@ -91,6 +91,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'seo.middleware.RobotsHeaderMiddleware',
+    'seo.middleware.SecurityHeadersMiddleware',
 ]
 
 ROOT_URLCONF = 'DaySafaris.urls'

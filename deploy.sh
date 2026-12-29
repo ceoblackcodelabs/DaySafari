@@ -65,7 +65,7 @@ fi
 
 echo "==> 4/4 Updating the app"
 # Only this package: a blanket `pip install -r requirements.txt` could change the server's Django version.
-"$PY" -m pip install --quiet "django-modeltranslation==0.20.6"
+"$PY" -m pip install --quiet "django-modeltranslation==0.20.6" "pillow==13.0.0" "django>=6.0.11,<6.1" || echo "    (package upgrade skipped)"
 "$PY" manage.py migrate --noinput
 "$PY" manage.py apply_content_translations
 "$PY" manage.py collectstatic --noinput || true

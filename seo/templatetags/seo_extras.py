@@ -59,7 +59,7 @@ def capture(parser, token):
 
 def _ld(data):
     """Safe inline JSON-LD (a closing script tag inside a string cannot break out)."""
-    body = json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
+    body = json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
     return mark_safe(f'<script type="application/ld+json">{body}</script>')
 
 
@@ -134,7 +134,10 @@ def breadcrumb_jsonld(context):
 def article_jsonld(context, blog):
     """BlogPosting with author, dates and image (the post's own schema_markup, if an editor wrote one, wins)."""
     if getattr(blog, 'schema_markup', ''):
-        return mark_safe(f'<script type="application/ld+json">{blog.schema_markup}</script>')
+        try:  # re-serialise so stray markup (a closing script tag) in the stored text can never break out of the script
+            return _ld(json.loads(blog.schema_markup))
+        except (ValueError, TypeError):
+            pass  # not valid JSON: fall back to the generated schema below
     request, base = context.get('request'), site_url()
     image = ''
     try:
